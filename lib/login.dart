@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'theme/app_theme.dart';
+import 'dashboard/dashboard.dart';
 
 class LoginPage extends StatelessWidget {
-  const LoginPage({Key? key}) : super(key: key);
+  const LoginPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEFECE3),
+      backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: AppTheme.spacingLarge),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
@@ -20,41 +22,28 @@ class LoginPage extends StatelessWidget {
                     children: [
                       // Header
                       Container(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppTheme.spacingLarge,
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 80,
-                              height: 80,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF4A70A9),
-                                shape: BoxShape.circle,
-                              ),
+                            AppTheme.buildCircleAvatar(
+                              icon: Icons.home_work,
+                              backgroundColor: AppTheme.primaryBlue,
+                              size: AppTheme.iconSizeLarge,
                             ),
                             const SizedBox(height: 16),
-                            const Text(
+                            Text(
                               'RT/RW Manager',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.black,
-                                fontSize: 24,
-                                fontFamily: 'Arimo',
-                                fontWeight: FontWeight.w400,
-                                height: 1.5,
-                              ),
+                              style: AppTheme.titleLarge,
                             ),
                             const SizedBox(height: 6),
-                            const Text(
+                            Text(
                               'Sistem Manajemen RT/RW Digital',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Color(0xFF4A70A9),
-                                fontSize: 16,
-                                fontFamily: 'Arimo',
-                                fontWeight: FontWeight.w400,
-                                height: 1.5,
-                              ),
+                              style: AppTheme.subtitle,
                             ),
                           ],
                         ),
@@ -64,28 +53,19 @@ class LoginPage extends StatelessWidget {
                       Expanded(
                         child: Container(
                           decoration: const BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(24),
-                              topRight: Radius.circular(24),
-                            ),
+                            color: AppTheme.cardWhite,
+                            borderRadius: AppTheme.cardTopRadius,
                           ),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 18,
+                            horizontal: AppTheme.spacingLarge,
+                            vertical: AppTheme.paddingVertical,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Text(
+                              Text(
                                 'Masuk ke Akun Anda',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 16,
-                                  fontFamily: 'Arimo',
-                                  fontWeight: FontWeight.w400,
-                                  height: 1.5,
-                                ),
+                                style: AppTheme.bodyText.copyWith(fontSize: 16),
                               ),
                               const SizedBox(height: 16),
 
@@ -107,7 +87,7 @@ class LoginPage extends StatelessWidget {
                               // Login button
                               ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF4A70A9),
+                                  backgroundColor: AppTheme.primaryBlue,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 14,
                                   ),
@@ -115,12 +95,19 @@ class LoginPage extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                 ),
-                                onPressed: () {},
-                                child: const Text(
+                                onPressed: () {
+                                  // Navigate to dashboard and replace the login page
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          Scaffold(body: Dashboard()),
+                                    ),
+                                  );
+                                },
+                                child: Text(
                                   'Masuk',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Color(0xFFEFECE3),
+                                  style: AppTheme.bodyText.copyWith(
+                                    color: AppTheme.backgroundColor,
                                   ),
                                 ),
                               ),
@@ -131,30 +118,23 @@ class LoginPage extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color: const Color.fromRGBO(
-                                        143,
-                                        171,
-                                        212,
+                                      color: AppTheme.accentBlue.withOpacity(
                                         0.7,
                                       ),
                                       thickness: 1.2,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  const Text(
+                                  const SizedBox(width: AppTheme.spacingMedium),
+                                  Text(
                                     'atau',
-                                    style: TextStyle(
-                                      color: Color(0xFF4A70A9),
-                                      fontSize: 16,
-                                    ),
+                                    style: AppTheme.statTitle(
+                                      AppTheme.primaryBlue,
+                                    ).copyWith(fontSize: 16),
                                   ),
-                                  const SizedBox(width: 12),
+                                  const SizedBox(width: AppTheme.spacingMedium),
                                   Expanded(
                                     child: Divider(
-                                      color: const Color.fromRGBO(
-                                        143,
-                                        171,
-                                        212,
+                                      color: AppTheme.accentBlue.withOpacity(
                                         0.7,
                                       ),
                                       thickness: 1.2,
@@ -165,59 +145,16 @@ class LoginPage extends StatelessWidget {
                               const SizedBox(height: 14),
 
                               // Biometric options
-                              OutlinedButton(
+                              _BiometricButton(
+                                icon: Icons.fingerprint,
+                                label: 'Masuk dengan Sidik Jari',
                                 onPressed: () {},
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
-                                    color: Color(0xFF8FABD4),
-                                    width: 1.7,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: const [
-                                    Icon(
-                                      Icons.fingerprint,
-                                      color: Color(0xFF4A70A9),
-                                    ),
-                                    SizedBox(width: 12),
-                                    Text(
-                                      'Masuk dengan Sidik Jari',
-                                      style: TextStyle(
-                                        color: Color(0xFF4A70A9),
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ),
-                              const SizedBox(height: 8),
-                              OutlinedButton(
+                              const SizedBox(height: AppTheme.spacingSmall),
+                              _BiometricButton(
+                                icon: Icons.face,
+                                label: 'Masuk dengan Pengenalan Wajah',
                                 onPressed: () {},
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
-                                    color: Color(0xFF8FABD4),
-                                    width: 1.7,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: const [
-                                    Icon(Icons.face, color: Color(0xFF4A70A9)),
-                                    SizedBox(width: 12),
-                                    Text(
-                                      'Masuk dengan Pengenalan Wajah',
-                                      style: TextStyle(
-                                        color: Color(0xFF4A70A9),
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ),
 
                               const Spacer(),
@@ -225,12 +162,11 @@ class LoginPage extends StatelessWidget {
                               Center(
                                 child: TextButton(
                                   onPressed: () {},
-                                  child: const Text(
+                                  child: Text(
                                     'Lupa Password?',
-                                    style: TextStyle(
-                                      color: Color(0xFF4A70A9),
-                                      fontSize: 16,
-                                    ),
+                                    style: AppTheme.statTitle(
+                                      AppTheme.primaryBlue,
+                                    ).copyWith(fontSize: 16),
                                   ),
                                 ),
                               ),
@@ -256,11 +192,11 @@ class _LabeledBox extends StatelessWidget {
   final bool obscureText;
 
   const _LabeledBox({
-    Key? key,
+    super.key,
     required this.label,
     required this.hint,
     this.obscureText = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -296,6 +232,38 @@ class _LabeledBox extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// Widget helper untuk tombol biometric
+class _BiometricButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  const _BiometricButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        side: const BorderSide(color: AppTheme.accentBlue, width: 1.7),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: AppTheme.primaryBlue),
+          const SizedBox(width: AppTheme.spacingMedium),
+          Text(label, style: AppTheme.statTitle(AppTheme.primaryBlue)),
+        ],
+      ),
     );
   }
 }
