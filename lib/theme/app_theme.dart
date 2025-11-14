@@ -78,7 +78,7 @@ class AppTheme {
 
   // ========== DECORATIONS ==========
 
-  /// Dekorasi untuk card putih dengan border biru
+  /// Dekorasi untuk card putih dengan shadow
   static BoxDecoration cardDecoration({
     Color? borderColor,
     double borderWidth = 1.7,
@@ -86,8 +86,15 @@ class AppTheme {
   }) {
     return BoxDecoration(
       color: cardWhite,
-      border: Border.all(color: borderColor ?? accentBlue, width: borderWidth),
-      borderRadius: BorderRadius.circular(borderRadius),
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x1A000000),
+          offset: Offset(2, 2),
+          blurRadius: 4,
+          spreadRadius: 0,
+        ),
+      ],
     );
   }
 
@@ -245,6 +252,90 @@ class AppTheme {
         ],
       ),
     );
+  }
+
+  /// Widget untuk membuat BottomNavigationBar dengan style konsisten
+  static Widget buildBottomNavigationBar({
+    required BuildContext context,
+    required int currentIndex,
+    required Function(int) onTap,
+  }) {
+    return BottomNavigationBar(
+      currentIndex: currentIndex,
+      onTap: onTap,
+      selectedItemColor: primaryBlue,
+      unselectedItemColor: accentBlue,
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
+        BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Warga'),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.account_balance_wallet),
+          label: 'Keuangan',
+        ),
+        BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Market'),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.notifications),
+          label: 'Notif',
+        ),
+      ],
+      type: BottomNavigationBarType.fixed,
+    );
+  }
+
+  // Navigation helper - instant navigation without animation
+  static void navigateTo(BuildContext context, Widget page) {
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => page,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
+
+  // Navigation replacement helper - for peer navigation
+  static void navigateReplace(BuildContext context, Widget page) {
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => page,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
+
+  // Dashboard navigation handler - returns from other pages to dashboard
+  static void handleDashboardNavigation({
+    required BuildContext context,
+    required int index,
+    required Function(int) setIndex,
+    required Widget Function(int) getPage,
+  }) {
+    if (index == 0) return;
+    setIndex(index);
+
+    final page = getPage(index);
+    navigateTo(context, page);
+    Future.delayed(Duration.zero, () => setIndex(0));
+  }
+
+  // Other pages navigation handler - navigate between peer pages
+  static void handlePageNavigation({
+    required BuildContext context,
+    required int index,
+    required int currentPageIndex,
+    required Function(int) setIndex,
+    required Widget Function(int) getPage,
+  }) {
+    if (index == 0) {
+      Navigator.pop(context);
+    } else if (index == currentPageIndex) {
+      setIndex(currentPageIndex);
+    } else {
+      navigateReplace(context, getPage(index));
+    }
   }
 
   // ========== THEME DATA ==========

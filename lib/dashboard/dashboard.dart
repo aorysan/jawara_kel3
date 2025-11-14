@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../data warga/data_warga.dart';
+import '../data_warga/data_warga.dart';
+import '../keuangan/keuangan.dart';
+import '../market/market.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -19,25 +21,26 @@ class _DashboardState extends State<Dashboard> {
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(100),
         child: Container(
-          padding: const EdgeInsets.only(top: 28, left: 20, right: 20),
           color: AppTheme.primaryBlue,
           child: SafeArea(
             bottom: false,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Dashboard', style: AppTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text('RT 03 / RW 05', style: AppTheme.subtitleSmall),
-                  ],
+                Container(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [Text('Dashboard', style: AppTheme.titleMedium)],
+                  ),
                 ),
-                AppTheme.buildCircleAvatar(
-                  icon: Icons.person,
-                  size: AppTheme.iconSizeSmall,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  child: AppTheme.buildCircleAvatar(
+                    icon: Icons.person,
+                    size: AppTheme.iconSizeSmall,
+                  ),
                 ),
               ],
             ),
@@ -56,6 +59,7 @@ class _DashboardState extends State<Dashboard> {
             Wrap(
               spacing: AppTheme.spacingMedium,
               runSpacing: AppTheme.spacingMedium,
+              alignment: WrapAlignment.center,
               children: [
                 AppTheme.buildStatCard(title: 'Warga', value: '180'),
                 AppTheme.buildStatCard(
@@ -162,35 +166,19 @@ class _DashboardState extends State<Dashboard> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: AppTheme.buildBottomNavigationBar(
+        context: context,
         currentIndex: _currentIndex,
-        onTap: (index) async {
-          // Navigate to DataWarga when the 'Warga' tab is tapped.
-          if (index == 1) {
-            // push the data page (clean)
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const DataWargaPage()),
-            );
-          }
-          setState(() => _currentIndex = index);
-        },
-        selectedItemColor: AppTheme.primaryBlue,
-        unselectedItemColor: AppTheme.accentBlue,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
-          BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Warga'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.account_balance_wallet),
-            label: 'Keuangan',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Market'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.notifications),
-            label: 'Notif',
-          ),
-        ],
-        type: BottomNavigationBarType.fixed,
+        onTap: (index) => AppTheme.handleDashboardNavigation(
+          context: context,
+          index: index,
+          setIndex: (i) => setState(() => _currentIndex = i),
+          getPage: (i) => i == 1
+              ? const DataWargaPage()
+              : i == 2
+              ? const Keuangan()
+              : const Market(),
+        ),
       ),
     );
   }

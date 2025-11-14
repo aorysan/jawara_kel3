@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'theme/app_theme.dart';
-import 'dashboard/dashboard.dart';
+import '../theme/app_theme.dart';
+import '../dashboard/dashboard.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -118,8 +118,8 @@ class LoginPage extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color: AppTheme.accentBlue.withOpacity(
-                                        0.7,
+                                      color: AppTheme.accentBlue.withValues(
+                                        alpha: 0.7,
                                       ),
                                       thickness: 1.2,
                                     ),
@@ -134,8 +134,8 @@ class LoginPage extends StatelessWidget {
                                   const SizedBox(width: AppTheme.spacingMedium),
                                   Expanded(
                                     child: Divider(
-                                      color: AppTheme.accentBlue.withOpacity(
-                                        0.7,
+                                      color: AppTheme.accentBlue.withValues(
+                                        alpha: 0.7,
                                       ),
                                       thickness: 1.2,
                                     ),
@@ -192,7 +192,6 @@ class _LabeledBox extends StatelessWidget {
   final bool obscureText;
 
   const _LabeledBox({
-    super.key,
     required this.label,
     required this.hint,
     this.obscureText = false,

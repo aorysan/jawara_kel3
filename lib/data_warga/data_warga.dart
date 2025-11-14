@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../keuangan/keuangan.dart';
+import '../market/market.dart';
 
 class DataWargaPage extends StatefulWidget {
   const DataWargaPage({super.key});
@@ -25,10 +27,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
       child: Row(
         children: [
           // Avatar
-          AppTheme.buildCircleAvatar(
-            icon: Icons.person,
-            size: 50,
-          ),
+          AppTheme.buildCircleAvatar(icon: Icons.person, size: 50),
           const SizedBox(width: AppTheme.spacingMedium),
           // Info
           Expanded(
@@ -76,28 +75,22 @@ class _DataWargaPageState extends State<DataWargaPage> {
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(100),
         child: Container(
-          padding: const EdgeInsets.only(top: 28, left: 20, right: 20),
           color: AppTheme.primaryBlue,
           child: SafeArea(
             bottom: false,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Data Warga', style: AppTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Kelola data penduduk RT/RW',
-                      style: AppTheme.subtitleSmall,
-                    ),
-                  ],
-                ),
-                AppTheme.buildCircleAvatar(
-                  icon: Icons.add,
-                  size: AppTheme.iconSizeSmall,
+                Container(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Data Warga', style: AppTheme.titleMedium),
+                      // const SizedBox(height: 4),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -115,20 +108,30 @@ class _DataWargaPageState extends State<DataWargaPage> {
             // Search Bar
             TextField(
               controller: _searchController,
-              decoration: AppTheme.textFieldDecoration(
-                hintText: 'Cari warga...',
-                prefixIcon: const Icon(Icons.search, color: AppTheme.accentBlue),
-              ).copyWith(
-                hintStyle: const TextStyle(color: AppTheme.accentBlue),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 1.7),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppTheme.accentBlue, width: 1.7),
-                ),
-              ),
+              decoration:
+                  AppTheme.textFieldDecoration(
+                    hintText: 'Cari warga...',
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppTheme.accentBlue,
+                    ),
+                  ).copyWith(
+                    hintStyle: const TextStyle(color: AppTheme.accentBlue),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: AppTheme.primaryBlue,
+                        width: 1.7,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: AppTheme.accentBlue,
+                        width: 1.7,
+                      ),
+                    ),
+                  ),
             ),
             const SizedBox(height: AppTheme.paddingVertical),
 
@@ -153,7 +156,9 @@ class _DataWargaPageState extends State<DataWargaPage> {
                 children: [
                   Text(
                     'Filter:',
-                    style: AppTheme.bodyText.copyWith(fontWeight: FontWeight.w500),
+                    style: AppTheme.bodyText.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   const SizedBox(width: AppTheme.spacingMedium),
                   Expanded(
@@ -180,10 +185,9 @@ class _DataWargaPageState extends State<DataWargaPage> {
             // Section Title
             Text(
               'Daftar Warga',
-              style: AppTheme.statTitle(AppTheme.primaryBlue).copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTheme.statTitle(
+                AppTheme.primaryBlue,
+              ).copyWith(fontSize: 16, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: AppTheme.spacingMedium),
 
@@ -241,32 +245,21 @@ class _DataWargaPageState extends State<DataWargaPage> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {},
+        backgroundColor: AppTheme.primaryBlue,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+      bottomNavigationBar: AppTheme.buildBottomNavigationBar(
+        context: context,
         currentIndex: _currentIndex,
-        onTap: (index) {
-          if (index == 0) {
-            // Kembali ke Dashboard
-            Navigator.pop(context);
-          } else {
-            setState(() => _currentIndex = index);
-          }
-        },
-        selectedItemColor: AppTheme.primaryBlue,
-        unselectedItemColor: AppTheme.accentBlue,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
-          BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Warga'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.account_balance_wallet),
-            label: 'Keuangan',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Market'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.notifications),
-            label: 'Notif',
-          ),
-        ],
-        type: BottomNavigationBarType.fixed,
+        onTap: (index) => AppTheme.handlePageNavigation(
+          context: context,
+          index: index,
+          currentPageIndex: 1,
+          setIndex: (i) => setState(() => _currentIndex = i),
+          getPage: (i) => i == 2 ? const Keuangan() : const Market(),
+        ),
       ),
     );
   }
