@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
-import '../dashboard/dashboard.dart';
+import '../app/theme/app_theme.dart';
+import '../app/dashboard/dashboard.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
