@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
+import 'detail_warga.dart';
 
 class DataWargaPage extends StatefulWidget {
   const DataWargaPage({super.key});
@@ -11,55 +12,98 @@ class DataWargaPage extends StatefulWidget {
 }
 
 class _DataWargaPageState extends State<DataWargaPage> {
-  int _currentIndex = 1; // Set ke 1 karena ini halaman Warga
+  int _currentIndex = 1;
   final TextEditingController _searchController = TextEditingController();
+  
+  // 1. Variabel untuk menyimpan filter yang sedang dipilih
+  String _selectedFilter = 'Semua'; 
 
-  Widget _buildWargaCard({
-    required String nama,
-    required String alamat,
-    required String status,
-    Color? statusColor,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppTheme.spacingMedium),
-      padding: const EdgeInsets.all(12),
-      decoration: AppTheme.cardDecoration(),
-      child: Row(
-        children: [
-          // Avatar
-          AppTheme.buildCircleAvatar(icon: Icons.person, size: 50),
-          const SizedBox(width: AppTheme.spacingMedium),
-          // Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  nama,
-                  style: const TextStyle(
-                    color: AppTheme.primaryBlue,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(alamat, style: AppTheme.bodyText),
-                const SizedBox(height: 4),
-                Text(
-                  status,
-                  style: TextStyle(
-                    color: statusColor ?? AppTheme.accentBlue,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Arrow
-          const Icon(Icons.chevron_right, color: AppTheme.accentBlue, size: 28),
-        ],
-      ),
-    );
+  // Data Dummy
+  final List<Map<String, dynamic>> listWarga = [
+    {
+      'nama': 'Budi Santoso',
+      'alamat': 'Blok A No. 12',
+      'status': 'Aktif Bayar • KK',
+      'color': Colors.green,
+      'nik': '35781200010001',
+      'pekerjaan': 'PNS',
+      'hp': '081234567890',
+    },
+    {
+      'nama': 'Siti Aminah',
+      'alamat': 'Blok A No. 15',
+      'status': 'Aktif Bayar',
+      'color': Colors.green,
+      'nik': '35781200010002',
+      'pekerjaan': 'Ibu Rumah Tangga',
+      'hp': '081234567891',
+    },
+    {
+      'nama': 'Ahmad Rizki',
+      'alamat': 'Blok B No. 3',
+      'status': 'Tunggakan 2 Bulan',
+      'color': Colors.red,
+      'nik': '35781200010003',
+      'pekerjaan': 'Wiraswasta',
+      'hp': '081234567892',
+    },
+    {
+      'nama': 'Fitri Handayani',
+      'alamat': 'Blok C No. 25',
+      'status': 'Belum Bayar',
+      'color': Colors.orange,
+      'nik': '35781200010004',
+      'pekerjaan': 'Guru',
+      'hp': '081234567893',
+    },
+    {
+      'nama': 'Gunawan Wijaya',
+      'alamat': 'Blok D No. 8',
+      'status': 'Aktif Bayar • KK',
+      'color': Colors.green,
+      'nik': '35781200010005',
+      'pekerjaan': 'Dokter',
+      'hp': '081234567894',
+    },
+  ];
+
+  // 2. LOGIKA FILTER: Ini fungsi pintar untuk memilah data
+  List<Map<String, dynamic>> get _filteredWarga {
+    // Jika cari text tidak kosong, filter berdasarkan nama dulu
+    if (_searchController.text.isNotEmpty) {
+      return listWarga.where((warga) => 
+        warga['nama'].toString().toLowerCase().contains(_searchController.text.toLowerCase())
+      ).toList();
+    }
+
+    // Kalau filter "Semua", kembalikan semua data
+    if (_selectedFilter == 'Semua') {
+      return listWarga;
+    }
+    
+    // Kalau filter "Aktif Bayar", cari yang statusnya mengandung kata "Aktif"
+    if (_selectedFilter == 'Aktif Bayar') {
+      return listWarga.where((warga) => 
+        warga['status'].toString().contains('Aktif')
+      ).toList();
+    }
+    
+    // Kalau filter "Tunggakan", cari yang Merah (Tunggakan) atau Oranye (Belum Bayar)
+    if (_selectedFilter == 'Tunggakan') {
+      return listWarga.where((warga) => 
+        warga['status'].toString().contains('Tunggakan') || 
+        warga['status'].toString().contains('Belum Bayar')
+      ).toList();
+    }
+    
+    // Kalau filter "Kepala Keluarga", cari yang statusnya ada "KK"
+    if (_selectedFilter == 'Kepala Keluarga') {
+      return listWarga.where((warga) => 
+        warga['status'].toString().contains('KK')
+      ).toList();
+    }
+
+    return listWarga;
   }
 
   @override
@@ -68,8 +112,105 @@ class _DataWargaPageState extends State<DataWargaPage> {
     super.dispose();
   }
 
+  Widget _buildWargaCard(Map<String, dynamic> data) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DetailWargaPage(
+              nama: data['nama'],
+              alamat: data['alamat'],
+              status: data['status'],
+              statusColor: data['color'],
+              nik: data['nik'],
+              pekerjaan: data['pekerjaan'],
+              noHp: data['hp'],
+            ),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppTheme.spacingMedium),
+        padding: const EdgeInsets.all(12),
+        decoration: AppTheme.cardDecoration(),
+        child: Row(
+          children: [
+            AppTheme.buildCircleAvatar(icon: Icons.person, size: 50),
+            const SizedBox(width: AppTheme.spacingMedium),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    data['nama'],
+                    style: const TextStyle(
+                      color: AppTheme.primaryBlue,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(data['alamat'], style: AppTheme.bodyText),
+                  const SizedBox(height: 4),
+                  Text(
+                    data['status'],
+                    style: TextStyle(
+                      color: data['color'],
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppTheme.accentBlue, size: 28),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 3. UPDATE TOMBOL FILTER: Sekarang pakai GestureDetector dan setState
+  Widget _buildFilterChip(String label) {
+    final bool isActive = _selectedFilter == label;
+    
+    return GestureDetector(
+      onTap: () {
+        // Saat diklik, ubah variabel _selectedFilter dan refresh tampilan
+        setState(() {
+          _selectedFilter = label;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          // Warna background berubah kalau aktif
+          color: isActive ? AppTheme.primaryBlue : AppTheme.backgroundColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isActive ? AppTheme.primaryBlue : AppTheme.accentBlue, 
+            width: 1
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            // Warna teks berubah kalau aktif
+            color: isActive ? Colors.white : AppTheme.primaryBlue,
+            fontSize: 13,
+            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Kita panggil logika filter di sini
+    final displayedWarga = _filteredWarga;
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: PreferredSize(
@@ -88,8 +229,14 @@ class _DataWargaPageState extends State<DataWargaPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('Data Warga', style: AppTheme.titleMedium),
-                      // const SizedBox(height: 4),
                     ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  child: AppTheme.buildCircleAvatar(
+                    icon: Icons.person,
+                    size: AppTheme.iconSizeSmall,
                   ),
                 ),
               ],
@@ -97,6 +244,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
           ),
         ),
       ),
+      
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppTheme.paddingHorizontal,
@@ -105,37 +253,23 @@ class _DataWargaPageState extends State<DataWargaPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Search Bar
+            // Search Bar dengan fungsi pencarian realtime
             TextField(
               controller: _searchController,
-              decoration:
-                  AppTheme.textFieldDecoration(
-                    hintText: 'Cari warga...',
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: AppTheme.accentBlue,
-                    ),
-                  ).copyWith(
-                    hintStyle: const TextStyle(color: AppTheme.accentBlue),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: AppTheme.primaryBlue,
-                        width: 1.7,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: AppTheme.accentBlue,
-                        width: 1.7,
-                      ),
-                    ),
-                  ),
+              onChanged: (value) {
+                // Tiap ngetik, refresh tampilan biar filter jalan
+                setState(() {});
+              },
+              decoration: AppTheme.textFieldDecoration(
+                hintText: 'Cari warga...',
+                prefixIcon: const Icon(Icons.search, color: AppTheme.accentBlue),
+              ).copyWith(
+                hintStyle: const TextStyle(color: AppTheme.accentBlue),
+              ),
             ),
             const SizedBox(height: AppTheme.paddingVertical),
 
-            // Stat cards - responsive using Wrap
+            // Stat cards
             Wrap(
               spacing: AppTheme.spacingMedium,
               runSpacing: AppTheme.spacingMedium,
@@ -152,29 +286,26 @@ class _DataWargaPageState extends State<DataWargaPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: AppTheme.cardDecoration(),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Filter:',
-                    style: AppTheme.bodyText.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+                    'Filter Cepat:',
+                    style: AppTheme.bodyText.copyWith(fontWeight: FontWeight.w500),
                   ),
-                  const SizedBox(width: AppTheme.spacingMedium),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildFilterChip('Semua'),
-                          const SizedBox(width: AppTheme.spacingSmall),
-                          _buildFilterChip('Aktif Bayar'),
-                          const SizedBox(width: AppTheme.spacingSmall),
-                          _buildFilterChip('Tunggakan'),
-                          const SizedBox(width: AppTheme.spacingSmall),
-                          _buildFilterChip('Kepala Keluarga'),
-                        ],
-                      ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildFilterChip('Semua'),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('Aktif Bayar'),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('Tunggakan'),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('Kepala Keluarga'),
+                      ],
                     ),
                   ),
                 ],
@@ -182,74 +313,46 @@ class _DataWargaPageState extends State<DataWargaPage> {
             ),
             const SizedBox(height: AppTheme.paddingVertical),
 
-            // Section Title
+            // Judul Section (Jumlahnya dinamis sesuai filter)
             Text(
-              'Daftar Warga',
+              'Daftar Warga (${displayedWarga.length})',
               style: AppTheme.statTitle(
                 AppTheme.primaryBlue,
-              ).copyWith(fontSize: 16, fontWeight: FontWeight.w500),
+              ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: AppTheme.spacingMedium),
 
-            // List Warga
-            _buildWargaCard(
-              nama: 'Budi Santoso',
-              alamat: 'Blok A No. 12',
-              status: 'Aktif Bayar • Kepala Keluarga',
-              statusColor: Colors.green,
-            ),
-            _buildWargaCard(
-              nama: 'Siti Aminah',
-              alamat: 'Blok A No. 15',
-              status: 'Aktif Bayar',
-              statusColor: Colors.green,
-            ),
-            _buildWargaCard(
-              nama: 'Ahmad Rizki',
-              alamat: 'Blok B No. 3',
-              status: 'Tunggakan 2 Bulan',
-              statusColor: Colors.red,
-            ),
-            _buildWargaCard(
-              nama: 'Dewi Lestari',
-              alamat: 'Blok B No. 7',
-              status: 'Aktif Bayar • Kepala Keluarga',
-              statusColor: Colors.green,
-            ),
-            _buildWargaCard(
-              nama: 'Eko Prasetyo',
-              alamat: 'Blok C No. 21',
-              status: 'Aktif Bayar',
-              statusColor: Colors.green,
-            ),
-            _buildWargaCard(
-              nama: 'Fitri Handayani',
-              alamat: 'Blok C No. 25',
-              status: 'Belum Bayar Bulan Ini',
-              statusColor: Colors.orange,
-            ),
-            _buildWargaCard(
-              nama: 'Gunawan Wijaya',
-              alamat: 'Blok D No. 8',
-              status: 'Aktif Bayar • Kepala Keluarga',
-              statusColor: Colors.green,
-            ),
-            _buildWargaCard(
-              nama: 'Hani Putri',
-              alamat: 'Blok D No. 14',
-              status: 'Aktif Bayar',
-              statusColor: Colors.green,
-            ),
+            // 4. LIST WARGA DINAMIS
+            // Kalau hasil filter kosong, tampilkan pesan "Tidak ditemukan"
+            if (displayedWarga.isEmpty) 
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Text(
+                    'Data tidak ditemukan',
+                    style: TextStyle(color: AppTheme.textGrey),
+                  ),
+                ),
+              )
+            else
+              // Kalau ada, tampilkan datanya
+              ...displayedWarga.map((warga) => _buildWargaCard(warga)),
 
             const SizedBox(height: 32),
           ],
         ),
       ),
+      
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Fitur Tambah Warga akan segera hadir!')),
+          );
+        },
         backgroundColor: AppTheme.primaryBlue,
         child: const Icon(Icons.add, color: Colors.white),
       ),
+      
       bottomNavigationBar: AppTheme.buildBottomNavigationBar(
         context: context,
         currentIndex: _currentIndex,
@@ -260,21 +363,6 @@ class _DataWargaPageState extends State<DataWargaPage> {
           setIndex: (i) => setState(() => _currentIndex = i),
           getPage: (i) => i == 2 ? const Keuangan() : const Market(),
         ),
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppTheme.backgroundColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.accentBlue, width: 1),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: AppTheme.primaryBlue, fontSize: 13),
       ),
     );
   }
