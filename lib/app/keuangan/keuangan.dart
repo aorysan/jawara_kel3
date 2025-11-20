@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../market/market.dart';
+import '../riwayat/riwayat.dart';
 
 class Keuangan extends StatefulWidget {
   const Keuangan({super.key});
@@ -17,35 +18,8 @@ class _KeuanganState extends State<Keuangan> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEFECE3),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFF4A70A9),
-        title: Container(
-          padding: const EdgeInsets.all(5),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Keuangan',
-                style: TextStyle(
-                  color: Color(0xFFEFECE3),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              Text(
-                'Kelola iuran dan transaksi',
-                style: TextStyle(
-                  color: Color(0xFF8FABD4),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: AppTheme.buildTitleBar(title: 'Keuangan'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -54,7 +28,7 @@ class _KeuanganState extends State<Keuangan> {
             Row(
               children: [
                 Expanded(
-                  child: _buildSummaryCard(
+                  child: AppTheme.buildStatCard(
                     'Pemasukan',
                     'Rp 4.9jt',
                     'Bulan ini',
@@ -62,7 +36,11 @@ class _KeuanganState extends State<Keuangan> {
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: _buildSummaryCard('Tunggakan', 'Rp 600rb', '12 warga'),
+                  child: AppTheme.buildStatCard(
+                    'Tunggakan',
+                    'Rp 600rb',
+                    '12 warga',
+                  ),
                 ),
               ],
             ),
@@ -74,7 +52,7 @@ class _KeuanganState extends State<Keuangan> {
               child: ElevatedButton(
                 onPressed: () {},
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4A70A9),
+                  backgroundColor: AppTheme.primaryBlue,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -82,7 +60,10 @@ class _KeuanganState extends State<Keuangan> {
                 ),
                 child: const Text(
                   'Verifikasi Bukti Transfer',
-                  style: TextStyle(color: Color(0xFFEFECE3), fontSize: 14),
+                  style: TextStyle(
+                    color: AppTheme.backgroundColor,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ),
@@ -91,7 +72,7 @@ class _KeuanganState extends State<Keuangan> {
             // Tab Selector
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.cardWhite,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -103,7 +84,7 @@ class _KeuanganState extends State<Keuangan> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
                           color: showTransaksi
-                              ? Colors.white
+                              ? AppTheme.cardWhite
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(14),
                           border: showTransaksi
@@ -114,7 +95,7 @@ class _KeuanganState extends State<Keuangan> {
                           'Transaksi',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: const Color(0xFF4A70A9),
+                            color: AppTheme.primaryBlue,
                             fontSize: 14,
                             fontWeight: showTransaksi
                                 ? FontWeight.w600
@@ -131,7 +112,7 @@ class _KeuanganState extends State<Keuangan> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
                           color: !showTransaksi
-                              ? Colors.white
+                              ? AppTheme.cardWhite
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(14),
                           border: !showTransaksi
@@ -142,7 +123,7 @@ class _KeuanganState extends State<Keuangan> {
                           'Tunggakan',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: const Color(0xFF4A70A9),
+                            color: AppTheme.primaryBlue,
                             fontSize: 14,
                             fontWeight: !showTransaksi
                                 ? FontWeight.w600
@@ -214,71 +195,12 @@ class _KeuanganState extends State<Keuangan> {
           index: index,
           currentPageIndex: 2,
           setIndex: (i) => setState(() => _currentIndex = i),
-          getPage: (i) => i == 1 ? const DataWargaPage() : const Market(),
+          getPage: (i) => i == 1
+              ? const DataWargaPage()
+              : i == 3
+              ? const Market()
+              : const Riwayat(),
         ),
-      ),
-    );
-  }
-
-  Widget _buildSummaryCard(String title, String amount, String subtitle) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            offset: Offset(2, 2),
-            blurRadius: 4,
-            spreadRadius: 0,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFECE3),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.account_balance_wallet,
-                  size: 20,
-                  color: Color(0xFF4A70A9),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: Color(0xFF8FABD4),
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            amount,
-            style: const TextStyle(
-              color: Colors.black,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(color: Color(0xFF4A70A9), fontSize: 14),
-          ),
-        ],
       ),
     );
   }
@@ -295,7 +217,7 @@ class _KeuanganState extends State<Keuangan> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.cardWhite,
         borderRadius: BorderRadius.circular(14),
         boxShadow: const [
           BoxShadow(
@@ -320,7 +242,7 @@ class _KeuanganState extends State<Keuangan> {
                     Text(
                       name,
                       style: const TextStyle(
-                        color: Colors.black,
+                        color: AppTheme.textBlack,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
@@ -329,7 +251,7 @@ class _KeuanganState extends State<Keuangan> {
                     Text(
                       date,
                       style: const TextStyle(
-                        color: Color(0xFF8FABD4),
+                        color: AppTheme.accentBlue,
                         fontSize: 14,
                       ),
                     ),
@@ -342,7 +264,7 @@ class _KeuanganState extends State<Keuangan> {
                   Text(
                     amount,
                     style: const TextStyle(
-                      color: Color(0xFF4A70A9),
+                      color: AppTheme.primaryBlue,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
@@ -355,13 +277,16 @@ class _KeuanganState extends State<Keuangan> {
                     ),
                     decoration: BoxDecoration(
                       color: type == 'donasi'
-                          ? const Color(0xFF8FABD4)
-                          : const Color(0xFFEFECE3),
+                          ? AppTheme.accentBlue
+                          : AppTheme.backgroundColor,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       type,
-                      style: const TextStyle(color: Colors.black, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppTheme.textBlack,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
@@ -375,10 +300,8 @@ class _KeuanganState extends State<Keuangan> {
                 isVerified ? Icons.check_circle : Icons.access_time,
                 size: 16,
                 color: isAnomaly
-                    ? Colors.black
-                    : (isVerified
-                          ? const Color(0xFF4A70A9)
-                          : const Color(0xFF8FABD4)),
+                    ? AppTheme.textBlack
+                    : (isVerified ? AppTheme.primaryBlue : AppTheme.accentBlue),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -386,10 +309,10 @@ class _KeuanganState extends State<Keuangan> {
                   status,
                   style: TextStyle(
                     color: isAnomaly
-                        ? Colors.black
+                        ? AppTheme.textBlack
                         : (isVerified
-                              ? const Color(0xFF4A70A9)
-                              : const Color(0xFF8FABD4)),
+                              ? AppTheme.primaryBlue
+                              : AppTheme.accentBlue),
                     fontSize: 14,
                   ),
                 ),

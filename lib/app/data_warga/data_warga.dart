@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
+import '../riwayat/riwayat.dart';
 import 'detail_warga.dart';
 
 class DataWargaPage extends StatefulWidget {
@@ -14,9 +15,9 @@ class DataWargaPage extends StatefulWidget {
 class _DataWargaPageState extends State<DataWargaPage> {
   int _currentIndex = 1;
   final TextEditingController _searchController = TextEditingController();
-  
+
   // 1. Variabel untuk menyimpan filter yang sedang dipilih
-  String _selectedFilter = 'Semua'; 
+  String _selectedFilter = 'Semua';
 
   // Data Dummy
   final List<Map<String, dynamic>> listWarga = [
@@ -71,36 +72,43 @@ class _DataWargaPageState extends State<DataWargaPage> {
   List<Map<String, dynamic>> get _filteredWarga {
     // Jika cari text tidak kosong, filter berdasarkan nama dulu
     if (_searchController.text.isNotEmpty) {
-      return listWarga.where((warga) => 
-        warga['nama'].toString().toLowerCase().contains(_searchController.text.toLowerCase())
-      ).toList();
+      return listWarga
+          .where(
+            (warga) => warga['nama'].toString().toLowerCase().contains(
+              _searchController.text.toLowerCase(),
+            ),
+          )
+          .toList();
     }
 
     // Kalau filter "Semua", kembalikan semua data
     if (_selectedFilter == 'Semua') {
       return listWarga;
     }
-    
+
     // Kalau filter "Aktif Bayar", cari yang statusnya mengandung kata "Aktif"
     if (_selectedFilter == 'Aktif Bayar') {
-      return listWarga.where((warga) => 
-        warga['status'].toString().contains('Aktif')
-      ).toList();
+      return listWarga
+          .where((warga) => warga['status'].toString().contains('Aktif'))
+          .toList();
     }
-    
+
     // Kalau filter "Tunggakan", cari yang Merah (Tunggakan) atau Oranye (Belum Bayar)
     if (_selectedFilter == 'Tunggakan') {
-      return listWarga.where((warga) => 
-        warga['status'].toString().contains('Tunggakan') || 
-        warga['status'].toString().contains('Belum Bayar')
-      ).toList();
+      return listWarga
+          .where(
+            (warga) =>
+                warga['status'].toString().contains('Tunggakan') ||
+                warga['status'].toString().contains('Belum Bayar'),
+          )
+          .toList();
     }
-    
+
     // Kalau filter "Kepala Keluarga", cari yang statusnya ada "KK"
     if (_selectedFilter == 'Kepala Keluarga') {
-      return listWarga.where((warga) => 
-        warga['status'].toString().contains('KK')
-      ).toList();
+      return listWarga
+          .where((warga) => warga['status'].toString().contains('KK'))
+          .toList();
     }
 
     return listWarga;
@@ -164,7 +172,11 @@ class _DataWargaPageState extends State<DataWargaPage> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppTheme.accentBlue, size: 28),
+            const Icon(
+              Icons.chevron_right,
+              color: AppTheme.accentBlue,
+              size: 28,
+            ),
           ],
         ),
       ),
@@ -174,7 +186,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
   // 3. UPDATE TOMBOL FILTER: Sekarang pakai GestureDetector dan setState
   Widget _buildFilterChip(String label) {
     final bool isActive = _selectedFilter == label;
-    
+
     return GestureDetector(
       onTap: () {
         // Saat diklik, ubah variabel _selectedFilter dan refresh tampilan
@@ -189,8 +201,8 @@ class _DataWargaPageState extends State<DataWargaPage> {
           color: isActive ? AppTheme.primaryBlue : AppTheme.backgroundColor,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isActive ? AppTheme.primaryBlue : AppTheme.accentBlue, 
-            width: 1
+            color: isActive ? AppTheme.primaryBlue : AppTheme.accentBlue,
+            width: 1,
           ),
         ),
         child: Text(
@@ -213,38 +225,8 @@ class _DataWargaPageState extends State<DataWargaPage> {
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(100),
-        child: Container(
-          color: AppTheme.primaryBlue,
-          child: SafeArea(
-            bottom: false,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(15),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Data Warga', style: AppTheme.titleMedium),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  child: AppTheme.buildCircleAvatar(
-                    icon: Icons.person,
-                    size: AppTheme.iconSizeSmall,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      
+      appBar: AppTheme.buildTitleBar(title: 'Data Warga'),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppTheme.paddingHorizontal,
@@ -260,24 +242,57 @@ class _DataWargaPageState extends State<DataWargaPage> {
                 // Tiap ngetik, refresh tampilan biar filter jalan
                 setState(() {});
               },
-              decoration: AppTheme.textFieldDecoration(
-                hintText: 'Cari warga...',
-                prefixIcon: const Icon(Icons.search, color: AppTheme.accentBlue),
-              ).copyWith(
-                hintStyle: const TextStyle(color: AppTheme.accentBlue),
-              ),
+              decoration:
+                  AppTheme.textFieldDecoration(
+                    hintText: 'Cari warga...',
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppTheme.accentBlue,
+                    ),
+                  ).copyWith(
+                    hintStyle: const TextStyle(color: AppTheme.accentBlue),
+                  ),
             ),
             const SizedBox(height: AppTheme.paddingVertical),
 
             // Stat cards
-            Wrap(
-              spacing: AppTheme.spacingMedium,
-              runSpacing: AppTheme.spacingMedium,
+            Row(
               children: [
-                AppTheme.buildStatCard(title: 'Total Warga', value: '180'),
-                AppTheme.buildStatCard(title: 'Kepala Keluarga', value: '65'),
-                AppTheme.buildStatCard(title: 'Laki-laki', value: '92'),
-                AppTheme.buildStatCard(title: 'Perempuan', value: '88'),
+                Expanded(
+                  child: AppTheme.buildStatCard(
+                    'Total Warga',
+                    '180',
+                    'Jumlah keseluruhan warga',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: AppTheme.buildStatCard(
+                    'Kepala Keluarga',
+                    '65',
+                    'Jumlah kepala keluarga',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: AppTheme.buildStatCard(
+                    'Laki-laki',
+                    '92',
+                    'Jumlah warga laki-laki',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: AppTheme.buildStatCard(
+                    'Perempuan',
+                    '88',
+                    'Jumlah warga perempuan',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppTheme.paddingVertical),
@@ -291,7 +306,9 @@ class _DataWargaPageState extends State<DataWargaPage> {
                 children: [
                   Text(
                     'Filter Cepat:',
-                    style: AppTheme.bodyText.copyWith(fontWeight: FontWeight.w500),
+                    style: AppTheme.bodyText.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   SingleChildScrollView(
@@ -324,7 +341,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
 
             // 4. LIST WARGA DINAMIS
             // Kalau hasil filter kosong, tampilkan pesan "Tidak ditemukan"
-            if (displayedWarga.isEmpty) 
+            if (displayedWarga.isEmpty)
               Center(
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
@@ -342,17 +359,19 @@ class _DataWargaPageState extends State<DataWargaPage> {
           ],
         ),
       ),
-      
+
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Fitur Tambah Warga akan segera hadir!')),
+            const SnackBar(
+              content: Text('Fitur Tambah Warga akan segera hadir!'),
+            ),
           );
         },
         backgroundColor: AppTheme.primaryBlue,
         child: const Icon(Icons.add, color: Colors.white),
       ),
-      
+
       bottomNavigationBar: AppTheme.buildBottomNavigationBar(
         context: context,
         currentIndex: _currentIndex,
@@ -361,7 +380,11 @@ class _DataWargaPageState extends State<DataWargaPage> {
           index: index,
           currentPageIndex: 1,
           setIndex: (i) => setState(() => _currentIndex = i),
-          getPage: (i) => i == 2 ? const Keuangan() : const Market(),
+          getPage: (i) => i == 2
+              ? const Keuangan()
+              : i == 3
+              ? const Market()
+              : const Riwayat(),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
+import '../riwayat/riwayat.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -55,19 +56,32 @@ class _DashboardState extends State<Dashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Stat cards - responsive using Wrap
-            Wrap(
-              spacing: AppTheme.spacingMedium,
-              runSpacing: AppTheme.spacingMedium,
-              alignment: WrapAlignment.center,
+            // Stat cards
+            Row(
               children: [
-                AppTheme.buildStatCard(title: 'Warga', value: '180'),
-                AppTheme.buildStatCard(
-                  title: 'Iuran (Bulan ini)',
-                  value: 'Rp 4.9jt',
+                Expanded(
+                  child: AppTheme.buildStatCard('Warga', '180', 'Total warga'),
                 ),
-                AppTheme.buildStatCard(title: 'Produk', value: '45'),
-                AppTheme.buildStatCard(title: 'Tunggakan', value: '12'),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: AppTheme.buildStatCard(
+                    'Iuran',
+                    'Rp 4.9jt',
+                    'Bulan ini',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: AppTheme.buildStatCard('Produk', '45', 'Marketplace'),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: AppTheme.buildStatCard('Tunggakan', '12', 'Warga'),
+                ),
               ],
             ),
             const SizedBox(height: AppTheme.paddingVertical),
@@ -131,10 +145,7 @@ class _DashboardState extends State<Dashboard> {
             // Alerts & Info
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.backgroundColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
+              decoration: AppTheme.cardDecoration(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -177,7 +188,9 @@ class _DashboardState extends State<Dashboard> {
               ? const DataWargaPage()
               : i == 2
               ? const Keuangan()
-              : const Market(),
+              : i == 3
+              ? const Market()
+              : const Riwayat(),
         ),
       ),
     );
