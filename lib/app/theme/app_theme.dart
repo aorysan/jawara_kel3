@@ -8,10 +8,10 @@ class AppTheme {
   // ========== WARNA ==========
 
   /// Warna utama aplikasi (biru tua)
-  static const Color primaryBlue = Color(0xFF4A70A9);
+  static const Color primaryBlue = Color.fromARGB(255, 23, 63, 123);
 
   /// Warna biru muda untuk accent dan border
-  static const Color accentBlue = Color(0xFF8FABD4);
+  static const Color accentBlue = Color.fromARGB(255, 51, 87, 142);
 
   /// Warna background cream/beige
   static const Color backgroundColor = Color(0xFFEFECE3);
@@ -29,7 +29,7 @@ class AppTheme {
 
   /// Style untuk judul besar (contoh: "RT/RW Manager")
   static const TextStyle titleLarge = TextStyle(
-    color: textBlack,
+    color: backgroundColor,
     fontSize: 24,
     fontFamily: 'Arimo',
     fontWeight: FontWeight.w400,
@@ -90,9 +90,9 @@ class AppTheme {
       boxShadow: const [
         BoxShadow(
           color: Color(0x1A000000),
-          offset: Offset(2, 2),
-          blurRadius: 4,
-          spreadRadius: 0,
+          offset: Offset(4, 4),
+          blurRadius: 7,
+          spreadRadius: 3,
         ),
       ],
     );
@@ -187,26 +187,64 @@ class AppTheme {
   // ========== HELPER WIDGETS ==========
 
   /// Widget untuk membuat stat card dengan style konsisten
-  static Widget buildStatCard({
-    required String title,
-    required String value,
-    Color? accentColor,
-    double? minWidth,
-    double? maxWidth,
-  }) {
+  static Widget buildStatCard(String title, String amount, String subtitle) {
     return Container(
-      constraints: BoxConstraints(
-        minWidth: minWidth ?? statCardMinWidth,
-        maxWidth: maxWidth ?? statCardMaxWidth,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A000000),
+            offset: Offset(2, 2),
+            blurRadius: 4,
+            spreadRadius: 0,
+          ),
+        ],
       ),
-      padding: const EdgeInsets.all(12),
-      decoration: cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: statTitle(accentColor ?? primaryBlue)),
-          const SizedBox(height: spacingSmall),
-          Text(value, style: statValue),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.backgroundColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet,
+                  size: 20,
+                  color: AppTheme.primaryBlue,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppTheme.accentBlue,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            amount,
+            style: const TextStyle(
+              color: AppTheme.textBlack,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(color: AppTheme.primaryBlue, fontSize: 14),
+          ),
         ],
       ),
     );
@@ -228,6 +266,25 @@ class AppTheme {
         shape: BoxShape.circle,
       ),
       child: Icon(icon, color: iconColor ?? cardWhite, size: avatarSize * 0.5),
+    );
+  }
+
+  /// Widget untuk membuat circular avatar dengan padding container
+  static Widget buildPaddedAvatar({
+    IconData? icon,
+    Color? backgroundColor,
+    Color? iconColor,
+    double? size,
+    double padding = 10,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(padding),
+      child: buildCircleAvatar(
+        icon: icon ?? Icons.person,
+        backgroundColor: backgroundColor,
+        iconColor: iconColor,
+        size: size ?? iconSizeSmall,
+      ),
     );
   }
 
@@ -254,6 +311,47 @@ class AppTheme {
     );
   }
 
+  /// Widget untuk membuat custom title bar dengan avatar
+  static PreferredSize buildTitleBar({
+    required String title,
+    String? subtitle,
+    Widget? avatar,
+    double height = 100,
+  }) {
+    return PreferredSize(
+      preferredSize: Size.fromHeight(height),
+      child: Container(
+        color: primaryBlue,
+        child: SafeArea(
+          bottom: false,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: titleMedium),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(color: accentBlue, fontSize: 14),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              avatar ?? buildPaddedAvatar(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Widget untuk membuat BottomNavigationBar dengan style konsisten
   static Widget buildBottomNavigationBar({
     required BuildContext context,
@@ -273,10 +371,7 @@ class AppTheme {
           label: 'Keuangan',
         ),
         BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Market'),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.notifications),
-          label: 'Notif',
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Riwayat'),
       ],
       type: BottomNavigationBarType.fixed,
     );

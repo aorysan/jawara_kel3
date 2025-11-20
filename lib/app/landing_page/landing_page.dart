@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../login.dart';
+import '../auth/login.dart';
 
 class LandingPage extends StatefulWidget {
   const LandingPage({super.key});

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
+import '../riwayat/riwayat.dart';
 
 class Market extends StatefulWidget {
   const Market({super.key});
@@ -25,35 +26,8 @@ class _MarketState extends State<Market> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEFECE3),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFF4A70A9),
-        title: Container(
-          padding: const EdgeInsets.all(5),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Marketplace',
-                style: TextStyle(
-                  color: Color(0xFFEFECE3),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              Text(
-                'Jual beli produk warga',
-                style: TextStyle(
-                  color: Color(0xFF8FABD4),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: AppTheme.buildTitleBar(title: 'Marketplace'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -63,10 +37,13 @@ class _MarketState extends State<Market> {
             TextField(
               decoration: InputDecoration(
                 hintText: 'Cari produk...',
-                hintStyle: const TextStyle(color: Color(0xFF8FABD4)),
-                prefixIcon: const Icon(Icons.search, color: Color(0xFF8FABD4)),
+                hintStyle: const TextStyle(color: AppTheme.accentBlue),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: AppTheme.accentBlue,
+                ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppTheme.cardWhite,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide.none,
@@ -95,11 +72,11 @@ class _MarketState extends State<Market> {
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? const Color(0xFF4A70A9)
-                              : Colors.white,
+                              ? AppTheme.primaryBlue
+                              : AppTheme.cardWhite,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: const Color(0xFF8FABD4),
+                            color: AppTheme.accentBlue,
                             width: 1,
                           ),
                         ),
@@ -107,8 +84,8 @@ class _MarketState extends State<Market> {
                           category,
                           style: TextStyle(
                             color: isSelected
-                                ? Colors.white
-                                : const Color(0xFF4A70A9),
+                                ? AppTheme.cardWhite
+                                : AppTheme.primaryBlue,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
@@ -191,7 +168,11 @@ class _MarketState extends State<Market> {
           index: index,
           currentPageIndex: 3,
           setIndex: (i) => setState(() => _currentIndex = i),
-          getPage: (i) => i == 1 ? const DataWargaPage() : const Keuangan(),
+          getPage: (i) => i == 1
+              ? const DataWargaPage()
+              : i == 2
+              ? const Keuangan()
+              : const Riwayat(),
         ),
       ),
     );
@@ -205,7 +186,7 @@ class _MarketState extends State<Market> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.cardWhite,
         borderRadius: BorderRadius.circular(14),
         boxShadow: const [
           BoxShadow(
@@ -223,11 +204,11 @@ class _MarketState extends State<Market> {
           Container(
             height: 120,
             decoration: const BoxDecoration(
-              color: Color(0xFFEFECE3),
+              color: AppTheme.backgroundColor,
               borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
             ),
             child: const Center(
-              child: Icon(Icons.image, size: 50, color: Color(0xFF8FABD4)),
+              child: Icon(Icons.image, size: 50, color: AppTheme.accentBlue),
             ),
           ),
           Padding(
@@ -239,7 +220,7 @@ class _MarketState extends State<Market> {
                 Text(
                   name,
                   style: const TextStyle(
-                    color: Colors.black,
+                    color: AppTheme.textBlack,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -251,7 +232,7 @@ class _MarketState extends State<Market> {
                 Text(
                   price,
                   style: const TextStyle(
-                    color: Color(0xFF4A70A9),
+                    color: AppTheme.primaryBlue,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -261,7 +242,7 @@ class _MarketState extends State<Market> {
                 Text(
                   seller,
                   style: const TextStyle(
-                    color: Color(0xFF8FABD4),
+                    color: AppTheme.accentBlue,
                     fontSize: 12,
                   ),
                   maxLines: 1,
@@ -275,13 +256,13 @@ class _MarketState extends State<Market> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFECE3),
+                    color: AppTheme.backgroundColor,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     category,
                     style: const TextStyle(
-                      color: Color(0xFF4A70A9),
+                      color: AppTheme.primaryBlue,
                       fontSize: 10,
                     ),
                   ),
