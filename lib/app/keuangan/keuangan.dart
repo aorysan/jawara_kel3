@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart'; // Opsional: Jika error, hapus import ini dan pakai format manual di bawah
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
+
+// IMPORT BACKEND
+import '../../services/keuangan_service.dart';
+import '../../models/keuangan_model.dart';
 
 class Keuangan extends StatefulWidget {
   const Keuangan({super.key});
@@ -12,181 +17,207 @@ class Keuangan extends StatefulWidget {
 }
 
 class _KeuanganState extends State<Keuangan> {
-  bool showTransaksi = true;
+  bool showTransaksi = true; // true = Tab Transaksi, false = Tab Tunggakan
   int _currentIndex = 2;
+
+  // PANGGIL SERVICE
+  final KeuanganService _keuanganService = KeuanganService();
+
+  // Helper Format Rupiah Sederhana (Tanpa library intl jika ribet install)
+  String formatRupiah(int number) {
+    return NumberFormat.currency(
+      locale: 'id',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    ).format(number);
+  }
+
+  // Helper Format Tanggal
+  String formatDate(DateTime date) {
+    return "${date.day}-${date.month}-${date.year}";
+  }
+
+  // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog)
+  void _showInputBayarDialog() {
+    final namaController = TextEditingController();
+    final nominalController = TextEditingController();
+    String selectedBulan = "November 2025";
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Input Pembayaran Iuran"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: namaController,
+              decoration: const InputDecoration(labelText: "Nama Warga"),
+            ),
+            TextField(
+              controller: nominalController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: "Nominal (Rp)"),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: selectedBulan,
+              items: [
+                "Oktober 2025",
+                "November 2025",
+                "Desember 2025",
+              ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+              onChanged: (v) => selectedBulan = v!,
+              decoration: const InputDecoration(labelText: "Bulan Iuran"),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Batal"),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (namaController.text.isNotEmpty &&
+                  nominalController.text.isNotEmpty) {
+                await _keuanganService.bayarIuran(
+                  wargaId: "manual_input", // ID dummy sementara
+                  namaWarga: namaController.text,
+                  bulan: selectedBulan,
+                  nominal: int.parse(nominalController.text),
+                  metode: "tunai", // Default tunai karena manual input admin
+                );
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Pembayaran berhasil dicatat!")),
+                );
+              }
+            },
+            child: const Text("Simpan"),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppTheme.buildTitleBar(title: 'Keuangan'),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            // Summary Cards
-            Row(
+
+      // STREAM BUILDER UTAMA
+      body: StreamBuilder<List<KeuanganModel>>(
+        stream: _keuanganService.getTransaksiList(),
+        builder: (context, snapshot) {
+          // Handle Loading
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          // Ambil Data
+          final List<KeuanganModel> allData = snapshot.data ?? [];
+
+          // LOGIKA TAB:
+          // Tab Transaksi = Tampilkan Semua yang Lunas
+          // Tab Tunggakan = Tampilkan yang statusnya 'pending'
+          final List<KeuanganModel> filteredList = showTransaksi
+              ? allData // Tampilkan semua history di tab Transaksi
+              : allData
+                    .where((item) => item.status == 'pending')
+                    .toList(); // Hanya pending di tab Tunggakan
+
+          // HITUNG STATISTIK (Pemasukan)
+          // Hitung total nominal yang statusnya 'lunas'
+          int totalPemasukan = allData
+              .where((item) => item.status == 'lunas')
+              .fold(0, (sum, item) => sum + item.nominal);
+
+          // Hitung total tunggakan (pending)
+          int totalTunggakan = allData
+              .where((item) => item.status == 'pending')
+              .fold(0, (sum, item) => sum + item.nominal);
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               children: [
-                Expanded(
-                  child: AppTheme.buildStatCard(
-                    'Pemasukan',
-                    'Rp 4.9jt',
-                    'Bulan ini',
+                // Summary Cards (Dinamis)
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppTheme.buildStatCard(
+                        'Pemasukan',
+                        formatRupiah(totalPemasukan), // Data Realtime
+                        'Total Lunas',
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: AppTheme.buildStatCard(
+                        'Pending',
+                        formatRupiah(totalTunggakan), // Data Realtime
+                        '${allData.where((i) => i.status == 'pending').length} antrian',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Tombol Input Manual
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.add, color: Colors.white),
+                    onPressed: _showInputBayarDialog, // Panggil Dialog
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryBlue,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    label: const Text(
+                      'Input Pembayaran Manual',
+                      style: TextStyle(
+                        color: AppTheme.backgroundColor,
+                        fontSize: 14,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: AppTheme.buildStatCard(
-                    'Tunggakan',
-                    'Rp 600rb',
-                    '12 warga',
+                const SizedBox(height: 16),
+
+                // Tab Selector
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardWhite,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildTabButton('Riwayat Transaksi', true),
+                      _buildTabButton('Perlu Verifikasi', false),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 24),
+
+                // LIST TRANSAKSI
+                if (filteredList.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text("Belum ada data transaksi."),
+                  )
+                else
+                  ...filteredList.map((data) => _buildTransactionItem(data)),
               ],
             ),
-            const SizedBox(height: 16),
-
-            // Verifikasi Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryBlue,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: const Text(
-                  'Verifikasi Bukti Transfer',
-                  style: TextStyle(
-                    color: AppTheme.backgroundColor,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Tab Selector
-            Container(
-              decoration: BoxDecoration(
-                color: AppTheme.cardWhite,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => showTransaksi = true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: showTransaksi
-                              ? AppTheme.cardWhite
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          border: showTransaksi
-                              ? Border.all(color: Colors.transparent, width: 2)
-                              : null,
-                        ),
-                        child: Text(
-                          'Transaksi',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppTheme.primaryBlue,
-                            fontSize: 14,
-                            fontWeight: showTransaksi
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => showTransaksi = false),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: !showTransaksi
-                              ? AppTheme.cardWhite
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          border: !showTransaksi
-                              ? Border.all(color: Colors.transparent, width: 2)
-                              : null,
-                        ),
-                        child: Text(
-                          'Tunggakan',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppTheme.primaryBlue,
-                            fontSize: 14,
-                            fontWeight: !showTransaksi
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Transaction List
-            _buildTransactionItem(
-              'Budi Santoso',
-              '2025-11-10',
-              'Rp 50,000',
-              'iuran',
-              'Terverifikasi',
-              true,
-            ),
-            const SizedBox(height: 12),
-            _buildTransactionItem(
-              'Siti Aminah',
-              '2025-11-09',
-              'Rp 50,000',
-              'iuran',
-              'Terverifikasi',
-              true,
-            ),
-            const SizedBox(height: 12),
-            _buildTransactionItem(
-              'Ahmad Hidayat',
-              '2025-11-08',
-              'Rp 50,000',
-              'iuran',
-              'Menunggu Verifikasi',
-              false,
-            ),
-            const SizedBox(height: 12),
-            _buildTransactionItem(
-              'Dewi Lestari',
-              '2025-11-07',
-              'Rp 100,000',
-              'donasi',
-              'Deteksi Anomali - Perlu Review',
-              false,
-              isAnomaly: true,
-            ),
-            const SizedBox(height: 12),
-            _buildTransactionItem(
-              'Rudi Hartono',
-              '2025-11-06',
-              'Rp 50,000',
-              'iuran',
-              'Terverifikasi',
-              true,
-            ),
-          ],
-        ),
+          );
+        },
       ),
+
       bottomNavigationBar: AppTheme.buildBottomNavigationBar(
         context: context,
         currentIndex: _currentIndex,
@@ -205,16 +236,41 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 
-  Widget _buildTransactionItem(
-    String name,
-    String date,
-    String amount,
-    String type,
-    String status,
-    bool isVerified, {
-    bool isAnomaly = false,
-  }) {
+  // WIDGET HELPERS
+
+  Widget _buildTabButton(String title, bool isTransaksiTab) {
+    final bool isActive = showTransaksi == isTransaksiTab;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => showTransaksi = isTransaksiTab),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isActive ? AppTheme.cardWhite : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: isActive
+                ? Border.all(color: Colors.transparent, width: 2)
+                : null,
+          ),
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppTheme.primaryBlue,
+              fontSize: 14,
+              fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTransactionItem(KeuanganModel data) {
+    bool isLunas = data.status == 'lunas';
+
     return Container(
+      margin: const EdgeInsets.only(bottom: 12), // Tambah margin bawah
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.cardWhite,
@@ -229,7 +285,6 @@ class _KeuanganState extends State<Keuangan> {
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -240,7 +295,7 @@ class _KeuanganState extends State<Keuangan> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      name,
+                      data.namaWarga,
                       style: const TextStyle(
                         color: AppTheme.textBlack,
                         fontSize: 16,
@@ -249,7 +304,7 @@ class _KeuanganState extends State<Keuangan> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      date,
+                      "${formatDate(data.tanggalBayar)} • ${data.metode}",
                       style: const TextStyle(
                         color: AppTheme.accentBlue,
                         fontSize: 14,
@@ -262,7 +317,7 @@ class _KeuanganState extends State<Keuangan> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    amount,
+                    formatRupiah(data.nominal),
                     style: const TextStyle(
                       color: AppTheme.primaryBlue,
                       fontSize: 16,
@@ -270,19 +325,18 @@ class _KeuanganState extends State<Keuangan> {
                     ),
                   ),
                   const SizedBox(height: 4),
+                  // Badge Tipe (Bulan)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: type == 'donasi'
-                          ? AppTheme.accentBlue
-                          : AppTheme.backgroundColor,
+                      color: AppTheme.backgroundColor,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      type,
+                      data.bulan,
                       style: const TextStyle(
                         color: AppTheme.textBlack,
                         fontSize: 12,
@@ -294,29 +348,54 @@ class _KeuanganState extends State<Keuangan> {
             ],
           ),
           const SizedBox(height: 8),
+
+          // Baris Status & Action
           Row(
             children: [
               Icon(
-                isVerified ? Icons.check_circle : Icons.access_time,
+                isLunas ? Icons.check_circle : Icons.access_time,
                 size: 16,
-                color: isAnomaly
-                    ? AppTheme.textBlack
-                    : (isVerified ? AppTheme.primaryBlue : AppTheme.accentBlue),
+                color: isLunas ? AppTheme.primaryBlue : Colors.orange,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  status,
+                  isLunas ? 'Lunas Terverifikasi' : 'Menunggu Verifikasi',
                   style: TextStyle(
-                    color: isAnomaly
-                        ? AppTheme.textBlack
-                        : (isVerified
-                              ? AppTheme.primaryBlue
-                              : AppTheme.accentBlue),
+                    color: isLunas ? AppTheme.primaryBlue : Colors.orange,
                     fontSize: 14,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
+
+              // TOMBOL ACTION (Hanya muncul jika belum lunas)
+              if (!isLunas)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 0,
+                    ),
+                    minimumSize: const Size(0, 30),
+                  ),
+                  onPressed: () async {
+                    // FUNGSI KONFIRMASI (Update Status)
+                    await _keuanganService.konfirmasiPembayaran(data.id);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          "Pembayaran ${data.namaWarga} dikonfirmasi!",
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    "Terima",
+                    style: TextStyle(fontSize: 12, color: Colors.white),
+                  ),
+                ),
             ],
           ),
         ],
