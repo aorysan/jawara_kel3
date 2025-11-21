@@ -28,7 +28,10 @@ class DetailWargaPage extends StatelessWidget {
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         backgroundColor: AppTheme.primaryBlue,
-        title: const Text('Detail Warga', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Detail Warga',
+          style: TextStyle(color: Colors.white),
+        ),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SingleChildScrollView(
@@ -42,10 +45,7 @@ class DetailWargaPage extends StatelessWidget {
               decoration: AppTheme.cardDecoration(),
               child: Column(
                 children: [
-                  AppTheme.buildCircleAvatar(
-                    icon: Icons.person,
-                    size: 80,
-                  ),
+                  AppTheme.buildCircleAvatar(icon: Icons.person, size: 80),
                   const SizedBox(height: 16),
                   Text(
                     nama,
@@ -59,15 +59,21 @@ class DetailWargaPage extends StatelessWidget {
                   Text(alamat, style: AppTheme.bodyText),
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.1),
+                      color: statusColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: statusColor),
                     ),
                     child: Text(
                       status,
-                      style: TextStyle(color: statusColor, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -78,10 +84,12 @@ class DetailWargaPage extends StatelessWidget {
             // Bagian Informasi Detail
             Text(
               'Informasi Pribadi',
-              style: AppTheme.statTitle(AppTheme.primaryBlue).copyWith(fontSize: 16),
+              style: AppTheme.statTitle(
+                AppTheme.primaryBlue,
+              ).copyWith(fontSize: 16),
             ),
             const SizedBox(height: 12),
-            
+
             // Kita buat container besar untuk list info
             Container(
               padding: const EdgeInsets.all(16),
@@ -96,7 +104,10 @@ class DetailWargaPage extends StatelessWidget {
                   const Divider(),
                   _buildInfoRow('Agama', 'Islam'), // Contoh hardcode
                   const Divider(),
-                  _buildInfoRow('Jenis Kelamin', 'Laki-laki'), // Contoh hardcode
+                  _buildInfoRow(
+                    'Jenis Kelamin',
+                    'Laki-laki',
+                  ), // Contoh hardcode
                 ],
               ),
             ),

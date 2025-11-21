@@ -101,6 +101,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
                   rt: rtController.text,
                   rw: rwController.text,
                 );
+                if (!context.mounted) return;
                 Navigator.pop(context); // Tutup dialog
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text("Warga berhasil ditambahkan!")),
@@ -415,7 +416,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
+                          color: Colors.green.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text(

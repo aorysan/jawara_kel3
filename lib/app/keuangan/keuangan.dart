@@ -41,63 +41,74 @@ class _KeuanganState extends State<Keuangan> {
   void _showInputBayarDialog() {
     final namaController = TextEditingController();
     final nominalController = TextEditingController();
-    String selectedBulan = "November 2025";
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Input Pembayaran Iuran"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: namaController,
-              decoration: const InputDecoration(labelText: "Nama Warga"),
-            ),
-            TextField(
-              controller: nominalController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: "Nominal (Rp)"),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: selectedBulan,
-              items: [
-                "Oktober 2025",
-                "November 2025",
-                "Desember 2025",
-              ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-              onChanged: (v) => selectedBulan = v!,
-              decoration: const InputDecoration(labelText: "Bulan Iuran"),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (namaController.text.isNotEmpty &&
-                  nominalController.text.isNotEmpty) {
-                await _keuanganService.bayarIuran(
-                  wargaId: "manual_input", // ID dummy sementara
-                  namaWarga: namaController.text,
-                  bulan: selectedBulan,
-                  nominal: int.parse(nominalController.text),
-                  metode: "tunai", // Default tunai karena manual input admin
-                );
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Pembayaran berhasil dicatat!")),
-                );
-              }
-            },
-            child: const Text("Simpan"),
-          ),
-        ],
-      ),
+      builder: (context) {
+        String selectedBulan = "November 2025";
+
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text("Input Pembayaran Iuran"),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: namaController,
+                    decoration: const InputDecoration(labelText: "Nama Warga"),
+                  ),
+                  TextField(
+                    controller: nominalController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: "Nominal (Rp)",
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedBulan,
+                    items: ["Oktober 2025", "November 2025", "Desember 2025"]
+                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                        .toList(),
+                    onChanged: (v) => setState(() => selectedBulan = v!),
+                    decoration: const InputDecoration(labelText: "Bulan Iuran"),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text("Batal"),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (namaController.text.isNotEmpty &&
+                        nominalController.text.isNotEmpty) {
+                      await _keuanganService.bayarIuran(
+                        wargaId: "manual_input", // ID dummy sementara
+                        namaWarga: namaController.text,
+                        bulan: selectedBulan,
+                        nominal: int.parse(nominalController.text),
+                        metode:
+                            "tunai", // Default tunai karena manual input admin
+                      );
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Pembayaran berhasil dicatat!"),
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text("Simpan"),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -380,6 +391,7 @@ class _KeuanganState extends State<Keuangan> {
                   onPressed: () async {
                     // FUNGSI KONFIRMASI (Update Status)
                     await _keuanganService.konfirmasiPembayaran(data.id);
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
