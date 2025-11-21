@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'; // Opsional: Jika error, hapus import ini dan pakai format manual di bawah
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
-
-// IMPORT BACKEND
-import '../../services/keuangan_service.dart';
+import '../../view_models/keuangan_viewmodel.dart';
 import '../../models/keuangan_model.dart';
+import '../../utils/formatters.dart';
 
 class Keuangan extends StatefulWidget {
   const Keuangan({super.key});
@@ -17,30 +16,11 @@ class Keuangan extends StatefulWidget {
 }
 
 class _KeuanganState extends State<Keuangan> {
-  bool showTransaksi = true; // true = Tab Transaksi, false = Tab Tunggakan
-  int _currentIndex = 2;
-
-  // PANGGIL SERVICE
-  final KeuanganService _keuanganService = KeuanganService();
-
-  // Helper Format Rupiah Sederhana (Tanpa library intl jika ribet install)
-  String formatRupiah(int number) {
-    return NumberFormat.currency(
-      locale: 'id',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(number);
-  }
-
-  // Helper Format Tanggal
-  String formatDate(DateTime date) {
-    return "${date.day}-${date.month}-${date.year}";
-  }
-
   // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog)
   void _showInputBayarDialog() {
     final namaController = TextEditingController();
     final nominalController = TextEditingController();
+    final viewModel = context.read<KeuanganViewModel>();
 
     showDialog(
       context: context,
@@ -85,13 +65,12 @@ class _KeuanganState extends State<Keuangan> {
                   onPressed: () async {
                     if (namaController.text.isNotEmpty &&
                         nominalController.text.isNotEmpty) {
-                      await _keuanganService.bayarIuran(
-                        wargaId: "manual_input", // ID dummy sementara
+                      await viewModel.bayarIuran(
+                        wargaId: "manual_input",
                         namaWarga: namaController.text,
                         bulan: selectedBulan,
                         nominal: int.parse(nominalController.text),
-                        metode:
-                            "tunai", // Default tunai karena manual input admin
+                        metode: "tunai",
                       );
                       if (!context.mounted) return;
                       Navigator.pop(context);
@@ -114,143 +93,140 @@ class _KeuanganState extends State<Keuangan> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppTheme.buildTitleBar(title: 'Keuangan'),
+    return Consumer<KeuanganViewModel>(
+      builder: (context, viewModel, child) {
+        return Scaffold(
+          backgroundColor: AppTheme.backgroundColor,
+          appBar: AppTheme.buildTitleBar(title: 'Keuangan'),
 
-      // STREAM BUILDER UTAMA
-      body: StreamBuilder<List<KeuanganModel>>(
-        stream: _keuanganService.getTransaksiList(),
-        builder: (context, snapshot) {
-          // Handle Loading
+          // STREAM BUILDER UTAMA
+          body: StreamBuilder<List<KeuanganModel>>(
+            stream: viewModel.transaksiList,
+            builder: (context, snapshot) {
+              // Ambil Data
+              final List<KeuanganModel> allData = snapshot.data ?? [];
 
-          // Ambil Data
-          final List<KeuanganModel> allData = snapshot.data ?? [];
+              // LOGIKA TAB menggunakan ViewModel
+              final List<KeuanganModel> filteredList = viewModel
+                  .filterTransaksiList(allData);
 
-          // LOGIKA TAB:
-          // Tab Transaksi = Tampilkan Semua yang Lunas
-          // Tab Tunggakan = Tampilkan yang statusnya 'pending'
-          final List<KeuanganModel> filteredList = showTransaksi
-              ? allData // Tampilkan semua history di tab Transaksi
-              : allData
-                    .where((item) => item.status == 'pending')
-                    .toList(); // Hanya pending di tab Tunggakan
+              // HITUNG STATISTIK menggunakan ViewModel
+              int totalPemasukan = viewModel.calculateTotalPemasukan(allData);
+              int totalTunggakan = viewModel.calculateTotalTunggakan(allData);
 
-          // HITUNG STATISTIK (Pemasukan)
-          // Hitung total nominal yang statusnya 'lunas'
-          int totalPemasukan = allData
-              .where((item) => item.status == 'lunas')
-              .fold(0, (sum, item) => sum + item.nominal);
-
-          // Hitung total tunggakan (pending)
-          int totalTunggakan = allData
-              .where((item) => item.status == 'pending')
-              .fold(0, (sum, item) => sum + item.nominal);
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // Summary Cards (Dinamis)
-                Row(
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
                   children: [
-                    Expanded(
-                      child: AppTheme.buildStatCard(
-                        'Pemasukan',
-                        formatRupiah(totalPemasukan), // Data Realtime
-                        'Total Lunas',
+                    // Summary Cards (Dinamis)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Pemasukan',
+                            Formatters.formatRupiah(totalPemasukan),
+                            'Total Lunas',
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Pending',
+                            Formatters.formatRupiah(totalTunggakan),
+                            '${allData.where((i) => i.status == 'pending').length} antrian',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Tombol Input Manual
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.add, color: Colors.white),
+                        onPressed: _showInputBayarDialog, // Panggil Dialog
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryBlue,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        label: const Text(
+                          'Input Pembayaran Manual',
+                          style: TextStyle(
+                            color: AppTheme.backgroundColor,
+                            fontSize: 14,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: AppTheme.buildStatCard(
-                        'Pending',
-                        formatRupiah(totalTunggakan), // Data Realtime
-                        '${allData.where((i) => i.status == 'pending').length} antrian',
+                    const SizedBox(height: 16),
+
+                    // Tab Selector
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardWhite,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          _buildTabButton('Riwayat Transaksi', true, viewModel),
+                          _buildTabButton('Perlu Verifikasi', false, viewModel),
+                        ],
                       ),
                     ),
+                    const SizedBox(height: 24),
+
+                    // LIST TRANSAKSI
+                    if (filteredList.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Text("Belum ada data transaksi."),
+                      )
+                    else
+                      ...filteredList.map(
+                        (data) =>
+                            _buildTransactionItem(context, viewModel, data),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 16),
+              );
+            },
+          ),
 
-                // Tombol Input Manual
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.add, color: Colors.white),
-                    onPressed: _showInputBayarDialog, // Panggil Dialog
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryBlue,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    label: const Text(
-                      'Input Pembayaran Manual',
-                      style: TextStyle(
-                        color: AppTheme.backgroundColor,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Tab Selector
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardWhite,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      _buildTabButton('Riwayat Transaksi', true),
-                      _buildTabButton('Perlu Verifikasi', false),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // LIST TRANSAKSI
-                if (filteredList.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text("Belum ada data transaksi."),
-                  )
-                else
-                  ...filteredList.map((data) => _buildTransactionItem(data)),
-              ],
+          bottomNavigationBar: AppTheme.buildBottomNavigationBar(
+            context: context,
+            currentIndex: viewModel.currentIndex,
+            onTap: (index) => AppTheme.handlePageNavigation(
+              context: context,
+              index: index,
+              currentPageIndex: 2,
+              setIndex: (i) => viewModel.setCurrentIndex(i),
+              getPage: (i) => i == 1
+                  ? const DataWargaPage()
+                  : i == 3
+                  ? const Market()
+                  : const Riwayat(),
             ),
-          );
-        },
-      ),
-
-      bottomNavigationBar: AppTheme.buildBottomNavigationBar(
-        context: context,
-        currentIndex: _currentIndex,
-        onTap: (index) => AppTheme.handlePageNavigation(
-          context: context,
-          index: index,
-          currentPageIndex: 2,
-          setIndex: (i) => setState(() => _currentIndex = i),
-          getPage: (i) => i == 1
-              ? const DataWargaPage()
-              : i == 3
-              ? const Market()
-              : const Riwayat(),
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
   // WIDGET HELPERS
 
-  Widget _buildTabButton(String title, bool isTransaksiTab) {
-    final bool isActive = showTransaksi == isTransaksiTab;
+  Widget _buildTabButton(
+    String title,
+    bool isTransaksiTab,
+    KeuanganViewModel viewModel,
+  ) {
+    final bool isActive = viewModel.showTransaksi == isTransaksiTab;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => showTransaksi = isTransaksiTab),
+        onTap: () => viewModel.setShowTransaksi(isTransaksiTab),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
@@ -274,7 +250,11 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 
-  Widget _buildTransactionItem(KeuanganModel data) {
+  Widget _buildTransactionItem(
+    BuildContext context,
+    KeuanganViewModel viewModel,
+    KeuanganModel data,
+  ) {
     bool isLunas = data.status == 'lunas';
 
     return Container(
@@ -312,7 +292,7 @@ class _KeuanganState extends State<Keuangan> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      "${formatDate(data.tanggalBayar)} • ${data.metode}",
+                      "${Formatters.formatDate(data.tanggalBayar)} • ${data.metode}",
                       style: const TextStyle(
                         color: AppTheme.accentBlue,
                         fontSize: 14,
@@ -325,7 +305,7 @@ class _KeuanganState extends State<Keuangan> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    formatRupiah(data.nominal),
+                    Formatters.formatRupiah(data.nominal),
                     style: const TextStyle(
                       color: AppTheme.primaryBlue,
                       fontSize: 16,
@@ -389,8 +369,8 @@ class _KeuanganState extends State<Keuangan> {
                     minimumSize: const Size(0, 30),
                   ),
                   onPressed: () async {
-                    // FUNGSI KONFIRMASI (Update Status)
-                    await _keuanganService.konfirmasiPembayaran(data.id);
+                    // FUNGSI KONFIRMASI menggunakan ViewModel
+                    await viewModel.konfirmasiPembayaran(data.id);
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

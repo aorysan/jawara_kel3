@@ -41,9 +41,4 @@ class WargaService {
       }).toList();
     });
   }
-
-  // 3. DELETE: Hapus warga
-  Future<void> hapusWarga(String docId) async {
-    await _wargaRef.doc(docId).delete();
-  }
 }

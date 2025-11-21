@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
 import 'detail_warga.dart';
-
-// IMPORT BACKEND
-import '../../services/warga_service.dart';
+import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
 
 class DataWargaPage extends StatefulWidget {
@@ -17,16 +16,7 @@ class DataWargaPage extends StatefulWidget {
 }
 
 class _DataWargaPageState extends State<DataWargaPage> {
-  int _currentIndex = 1;
   final TextEditingController _searchController = TextEditingController();
-
-  // PANGGIL SERVICE BACKEND
-  final WargaService _wargaService = WargaService();
-
-  String _selectedFilter = 'Semua';
-
-  // Track expanded card by warga ID
-  String? _expandedWargaId;
 
   @override
   void dispose() {
@@ -41,6 +31,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
     final alamatController = TextEditingController();
     final rtController = TextEditingController();
     final rwController = TextEditingController();
+    final viewModel = context.read<DataWargaViewModel>();
 
     showDialog(
       context: context,
@@ -93,8 +84,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
           ElevatedButton(
             onPressed: () async {
               if (namaController.text.isNotEmpty) {
-                // PANGGIL SERVICE CREATE
-                await _wargaService.tambahWarga(
+                await viewModel.tambahWarga(
                   nama: namaController.text,
                   nik: nikController.text,
                   alamat: alamatController.text,
@@ -102,7 +92,7 @@ class _DataWargaPageState extends State<DataWargaPage> {
                   rw: rwController.text,
                 );
                 if (!context.mounted) return;
-                Navigator.pop(context); // Tutup dialog
+                Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text("Warga berhasil ditambahkan!")),
                 );
@@ -117,243 +107,265 @@ class _DataWargaPageState extends State<DataWargaPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppTheme.buildTitleBar(title: 'Data Warga'),
+    return Consumer<DataWargaViewModel>(
+      builder: (context, viewModel, child) {
+        return Scaffold(
+          backgroundColor: AppTheme.backgroundColor,
+          appBar: AppTheme.buildTitleBar(title: 'Data Warga'),
 
-      // STREAM BUILDER: Mendengarkan data dari Firebase secara Live
-      body: StreamBuilder<List<WargaModel>>(
-        stream: _wargaService.getWargaList(),
-        builder: (context, snapshot) {
-          // 1. Handle Loading & Error
-          if (snapshot.hasError) {
-            return Center(child: Text("Terjadi Error: ${snapshot.error}"));
-          }
-
-          // 2. Ambil Data dari Snapshot
-          final List<WargaModel> allWarga = snapshot.data ?? [];
-
-          // 3. LOGIKA FILTER (Sekarang pakai data asli)
-          List<WargaModel> filteredWarga = allWarga.where((warga) {
-            // Filter Search (Nama)
-            if (_searchController.text.isNotEmpty) {
-              if (!warga.nama.toLowerCase().contains(
-                _searchController.text.toLowerCase(),
-              )) {
-                return false;
+          // STREAM BUILDER: Mendengarkan data dari Firebase secara Live
+          body: StreamBuilder<List<WargaModel>>(
+            stream: viewModel.wargaList,
+            builder: (context, snapshot) {
+              // 1. Handle Loading & Error
+              if (snapshot.hasError) {
+                return Center(child: Text("Terjadi Error: ${snapshot.error}"));
               }
-            }
 
-            // Filter Chips (Simulasi Logic karena backend belum nyimpan status)
-            // Kita anggap semua "Aktif Bayar" dulu agar UI tidak kosong
-            if (_selectedFilter == 'Semua') return true;
-            if (_selectedFilter == 'Aktif Bayar') return true;
-            // if (_selectedFilter == 'Kepala Keluarga') return warga.isKepalaKeluarga; // Nanti dikembangkan
+              // 2. Ambil Data dari Snapshot
+              final List<WargaModel> allWarga = snapshot.data ?? [];
 
-            return true;
-          }).toList();
+              // 3. LOGIKA FILTER menggunakan ViewModel
+              List<WargaModel> filteredWarga = viewModel.filterWargaList(
+                allWarga,
+                _searchController.text,
+              );
 
-          // 4. Hitung Statistik Realtime
-          final totalWarga = allWarga.length.toString();
-          // Simulasi gender (karena belum ada field gender di model backend sederhana kita)
-          final totalLaki = (allWarga.length / 2).floor().toString();
-          final totalPerempuan = (allWarga.length / 2).ceil().toString();
+              // 4. Hitung Statistik Realtime
+              final totalWarga = allWarga.length.toString();
+              // Simulasi gender (karena belum ada field gender di model backend sederhana kita)
+              final totalLaki = (allWarga.length / 2).floor().toString();
+              final totalPerempuan = (allWarga.length / 2).ceil().toString();
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.paddingHorizontal,
-              vertical: AppTheme.paddingVertical,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Search Bar
-                TextField(
-                  controller: _searchController,
-                  onChanged: (value) =>
-                      setState(() {}), // Trigger rebuild saat ngetik
-                  decoration:
-                      AppTheme.textFieldDecoration(
-                        hintText: 'Cari warga...',
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: AppTheme.accentBlue,
-                        ),
-                      ).copyWith(
-                        hintStyle: const TextStyle(color: AppTheme.accentBlue),
-                      ),
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.paddingHorizontal,
+                  vertical: AppTheme.paddingVertical,
                 ),
-                const SizedBox(height: AppTheme.paddingVertical),
-
-                // Stat cards (Dinamis)
-                Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: AppTheme.buildStatCard(
-                        'Total Warga',
-                        totalWarga,
-                        'Jumlah warga',
-                      ),
+
+                    // Stat cards (Dinamis)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Total Warga',
+                            'Jumlah: $totalWarga',
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Keluarga',
+                            'Jumlah: $totalWarga',
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: AppTheme.buildStatCard(
-                        'Kepala Keluarga',
-                        totalWarga,
-                        'Jumlah KK',
+                    const SizedBox(height: AppTheme.spacingMedium),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Laki-laki',
+                            'Jumlah: $totalLaki',
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Perempuan',
+                            'Jumlah: $totalPerempuan',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTheme.paddingVertical),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.cardWhite,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x1A000000),
+                                  offset: Offset(2, 2),
+                                  blurRadius: 4,
+                                  spreadRadius: 0,
+                                ),
+                              ],
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (value) => setState(() {}),
+                              decoration: InputDecoration(
+                                hintText: 'Cari warga...',
+                                hintStyle: const TextStyle(
+                                  color: AppTheme.accentBlue,
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.search,
+                                  color: AppTheme.accentBlue,
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        // Filter Button
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryBlue,
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x1A000000),
+                                offset: Offset(2, 2),
+                                blurRadius: 4,
+                                spreadRadius: 0,
+                              ),
+                            ],
+                          ),
+                          child: IconButton(
+                            onPressed: () => _showFilterDialog(viewModel),
+                            icon: const Icon(
+                              Icons.filter_list,
+                              color: Colors.white,
+                            ),
+                            tooltip: 'Filter',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTheme.paddingVertical),
+
+                    // Judul List
+                    Text(
+                      'Daftar Warga (${filteredWarga.length})',
+                      style: AppTheme.statTitle(
+                        AppTheme.primaryBlue,
+                      ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: AppTheme.spacingMedium),
+
+                    // LIST WARGA (Hasil Render)
+                    if (filteredWarga.isEmpty)
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Text(
+                            'Data tidak ditemukan',
+                            style: TextStyle(color: AppTheme.textGrey),
+                          ),
+                        ),
+                      )
+                    else
+                      ...filteredWarga.map(
+                        (warga) => _buildWargaCard(
+                          warga,
+                          viewModel: viewModel,
+                          isExpanded: viewModel.expandedWargaId == warga.id,
+                          onTap: () {
+                            viewModel.toggleExpandedWarga(warga.id);
+                          },
+                        ),
                       ),
-                    ), // Sementara sama
+
+                    const SizedBox(height: 32),
                   ],
                 ),
-                const SizedBox(height: AppTheme.spacingMedium),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppTheme.buildStatCard(
-                        'Laki-laki',
-                        totalLaki,
-                        'Warga Laki-laki',
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: AppTheme.buildStatCard(
-                        'Perempuan',
-                        totalPerempuan,
-                        'Warga Perempuan',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppTheme.paddingVertical),
+              );
+            },
+          ),
 
-                // Filter Section
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: AppTheme.cardDecoration(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Filter Cepat:',
-                        style: AppTheme.bodyText.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _buildFilterChip('Semua'),
-                            const SizedBox(width: 8),
-                            _buildFilterChip('Aktif Bayar'),
-                            const SizedBox(width: 8),
-                            _buildFilterChip('Tunggakan'),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppTheme.paddingVertical),
+          // FAB untuk Tambah Data
+          floatingActionButton: FloatingActionButton(
+            onPressed: _showAddWargaDialog,
+            backgroundColor: AppTheme.primaryBlue,
+            child: const Icon(Icons.add, color: Colors.white),
+          ),
 
-                // Judul List
-                Text(
-                  'Daftar Warga (${filteredWarga.length})',
-                  style: AppTheme.statTitle(
-                    AppTheme.primaryBlue,
-                  ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: AppTheme.spacingMedium),
-
-                // LIST WARGA (Hasil Render)
-                if (filteredWarga.isEmpty)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Text(
-                        'Data tidak ditemukan',
-                        style: TextStyle(color: AppTheme.textGrey),
-                      ),
-                    ),
-                  )
-                else
-                  ...filteredWarga.map(
-                    (warga) => _buildWargaCard(
-                      warga,
-                      isExpanded: _expandedWargaId == warga.id,
-                      onTap: () {
-                        setState(() {
-                          // Toggle: close if already open, open if closed
-                          _expandedWargaId = _expandedWargaId == warga.id
-                              ? null
-                              : warga.id;
-                        });
-                      },
-                    ),
-                  ),
-
-                const SizedBox(height: 32),
-              ],
+          bottomNavigationBar: AppTheme.buildBottomNavigationBar(
+            context: context,
+            currentIndex: viewModel.currentIndex,
+            onTap: (index) => AppTheme.handlePageNavigation(
+              context: context,
+              index: index,
+              currentPageIndex: 1,
+              setIndex: (i) => viewModel.setCurrentIndex(i),
+              getPage: (i) => i == 2
+                  ? const Keuangan()
+                  : i == 3
+                  ? const Market()
+                  : const Riwayat(),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
+    );
+  }
 
-      // FAB untuk Tambah Data
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showAddWargaDialog, // Panggil fungsi dialog
-        backgroundColor: AppTheme.primaryBlue,
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
-
-      bottomNavigationBar: AppTheme.buildBottomNavigationBar(
-        context: context,
-        currentIndex: _currentIndex,
-        onTap: (index) => AppTheme.handlePageNavigation(
-          context: context,
-          index: index,
-          currentPageIndex: 1,
-          setIndex: (i) => setState(() => _currentIndex = i),
-          getPage: (i) => i == 2
-              ? const Keuangan()
-              : i == 3
-              ? const Market()
-              : const Riwayat(),
+  // FUNGSI SHOW FILTER DIALOG
+  void _showFilterDialog(DataWargaViewModel viewModel) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Filter Data Warga'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildFilterOption(viewModel, 'Semua'),
+            _buildFilterOption(viewModel, 'RT 01'),
+            _buildFilterOption(viewModel, 'RT 02'),
+            _buildFilterOption(viewModel, 'RW 05'),
+          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
       ),
     );
   }
 
   // WIDGET PENDUKUNG
-  Widget _buildFilterChip(String label) {
-    final bool isActive = _selectedFilter == label;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedFilter = label),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive ? AppTheme.primaryBlue : AppTheme.backgroundColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isActive ? AppTheme.primaryBlue : AppTheme.accentBlue,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isActive ? Colors.white : AppTheme.primaryBlue,
-            fontSize: 13,
-            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
+  Widget _buildFilterOption(DataWargaViewModel viewModel, String label) {
+    final bool isActive = viewModel.selectedFilter == label;
+    return ListTile(
+      title: Text(label),
+      leading: Radio<String>(
+        value: label,
+        groupValue: viewModel.selectedFilter,
+        onChanged: (value) {
+          if (value != null) {
+            viewModel.setSelectedFilter(value);
+            Navigator.pop(context);
+          }
+        },
+        activeColor: AppTheme.primaryBlue,
       ),
+      onTap: () {
+        viewModel.setSelectedFilter(label);
+        Navigator.pop(context);
+      },
     );
   }
 
   Widget _buildWargaCard(
     WargaModel data, {
+    required DataWargaViewModel viewModel,
     required bool isExpanded,
     required VoidCallback onTap,
   }) {
