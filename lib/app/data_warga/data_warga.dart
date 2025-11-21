@@ -36,14 +36,6 @@ class _DataWargaPageState extends State<DataWargaPage>
     super.dispose();
   }
 
-  // FUNGSI TAMBAH WARGA (Full Screen Page)
-  void _showAddWargaDialog() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const TambahWargaPage()),
-    );
-  }
-
   void _navigateToMutasiMasuk() {
     setState(() => _isSpeedDialOpen = false);
     Navigator.push(
@@ -576,19 +568,14 @@ class _DataWargaPageState extends State<DataWargaPage>
 
   // WIDGET PENDUKUNG
   Widget _buildFilterOption(DataWargaViewModel viewModel, String label) {
+    final isSelected = viewModel.selectedFilter == label;
     return ListTile(
       title: Text(label),
-      leading: Radio<String>(
-        value: label,
-        groupValue: viewModel.selectedFilter,
-        onChanged: (value) {
-          if (value != null) {
-            viewModel.setSelectedFilter(value);
-            Navigator.pop(context);
-          }
-        },
-        activeColor: AppTheme.primaryBlue,
+      leading: Icon(
+        isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+        color: isSelected ? AppTheme.primaryBlue : Colors.grey,
       ),
+      selected: isSelected,
       onTap: () {
         viewModel.setSelectedFilter(label);
         Navigator.pop(context);
