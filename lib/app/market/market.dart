@@ -133,9 +133,6 @@ class _MarketState extends State<Market> {
         stream: _marketService.getProdukList(),
         builder: (context, snapshot) {
           // Handle Loading & Error
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
 
           final List<MarketplaceModel> allProduk = snapshot.data ?? [];
 

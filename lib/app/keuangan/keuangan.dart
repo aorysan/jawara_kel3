@@ -112,9 +112,6 @@ class _KeuanganState extends State<Keuangan> {
         stream: _keuanganService.getTransaksiList(),
         builder: (context, snapshot) {
           // Handle Loading
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
 
           // Ambil Data
           final List<KeuanganModel> allData = snapshot.data ?? [];

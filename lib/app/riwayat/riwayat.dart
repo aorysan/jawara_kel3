@@ -54,9 +54,6 @@ class _RiwayatState extends State<Riwayat> {
       body: StreamBuilder<List<RiwayatModel>>(
         stream: _riwayatService.getCombinedRiwayat(),
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
 
           final List<RiwayatModel> allRiwayat = snapshot.data ?? [];
 

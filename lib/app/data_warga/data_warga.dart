@@ -25,6 +25,9 @@ class _DataWargaPageState extends State<DataWargaPage> {
 
   String _selectedFilter = 'Semua';
 
+  // Track expanded card by warga ID
+  String? _expandedWargaId;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -124,9 +127,6 @@ class _DataWargaPageState extends State<DataWargaPage> {
           // 1. Handle Loading & Error
           if (snapshot.hasError) {
             return Center(child: Text("Terjadi Error: ${snapshot.error}"));
-          }
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
           }
 
           // 2. Ambil Data dari Snapshot
@@ -278,7 +278,20 @@ class _DataWargaPageState extends State<DataWargaPage> {
                     ),
                   )
                 else
-                  ...filteredWarga.map((warga) => _buildWargaCard(warga)),
+                  ...filteredWarga.map(
+                    (warga) => _buildWargaCard(
+                      warga,
+                      isExpanded: _expandedWargaId == warga.id,
+                      onTap: () {
+                        setState(() {
+                          // Toggle: close if already open, open if closed
+                          _expandedWargaId = _expandedWargaId == warga.id
+                              ? null
+                              : warga.id;
+                        });
+                      },
+                    ),
+                  ),
 
                 const SizedBox(height: 32),
               ],
@@ -338,83 +351,181 @@ class _DataWargaPageState extends State<DataWargaPage> {
     );
   }
 
-  Widget _buildWargaCard(WargaModel data) {
+  Widget _buildWargaCard(
+    WargaModel data, {
+    required bool isExpanded,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailWargaPage(
-              nama: data.nama,
-              alamat: "${data.alamat} (RT ${data.rt}/RW ${data.rw})",
-              status: "Aktif Bayar", // Default sementara
-              statusColor: Colors.green,
-              nik: data.nik,
-              pekerjaan: "Warga", // Default sementara
-              noHp: "-",
-            ),
-          ),
-        );
-      },
-      child: Container(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeInOut,
         margin: const EdgeInsets.only(bottom: AppTheme.spacingMedium),
         padding: const EdgeInsets.all(12),
-        decoration: AppTheme.cardDecoration(),
-        child: Row(
+        decoration: AppTheme.cardDecoration().copyWith(
+          border: Border.all(
+            color: isExpanded ? AppTheme.primaryBlue : Colors.transparent,
+            width: 1.5,
+          ),
+        ),
+        child: Column(
           children: [
-            // Menggunakan Foto URL dari Model (Avatar Generator)
-            CircleAvatar(
-              radius: 25,
-              backgroundImage: NetworkImage(data.fotoUrl),
-              backgroundColor: Colors.grey[200],
+            Row(
+              children: [
+                // Menggunakan Foto URL dari Model (Avatar Generator)
+                CircleAvatar(
+                  radius: 25,
+                  backgroundImage: NetworkImage(data.fotoUrl),
+                  backgroundColor: Colors.grey[200],
+                ),
+                const SizedBox(width: AppTheme.spacingMedium),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data.nama,
+                        style: const TextStyle(
+                          color: AppTheme.primaryBlue,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "NIK: ${data.nik}",
+                        style: AppTheme.bodyText.copyWith(
+                          fontSize: 13,
+                          color: AppTheme.textGrey,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "${data.alamat}, RT ${data.rt}/RW ${data.rw}",
+                        style: AppTheme.bodyText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      // Badge Status
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          "Aktif",
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Chevron icon untuk indikasi expandable
+                AnimatedRotation(
+                  turns: isExpanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 300),
+                  child: Icon(
+                    Icons.keyboard_arrow_down,
+                    color: AppTheme.accentBlue,
+                    size: 28,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: AppTheme.spacingMedium),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    data.nama,
-                    style: const TextStyle(
-                      color: AppTheme.primaryBlue,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "${data.alamat}, RT ${data.rt}",
-                    style: AppTheme.bodyText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  // Badge Status Dummy
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      "Aktif",
-                      style: TextStyle(
-                        color: Colors.green,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+            // Animated expandable section untuk tombol
+            AnimatedCrossFade(
+              firstChild: const SizedBox.shrink(),
+              secondChild: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => DetailWargaPage(
+                                nama: data.nama,
+                                alamat:
+                                    "${data.alamat} (RT ${data.rt}/RW ${data.rw})",
+                                status: "Aktif Bayar",
+                                statusColor: Colors.green,
+                                nik: data.nik,
+                                pekerjaan: "Warga",
+                                noHp: "-",
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.visibility_rounded, size: 18),
+                        label: const Text(
+                          "Detail",
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.primaryBlue,
+                          side: const BorderSide(
+                            color: AppTheme.primaryBlue,
+                            width: 1.5,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          // TODO: Navigate to Edit Warga Page
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Fitur Edit akan segera hadir!"),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.edit_rounded, size: 18),
+                        label: const Text(
+                          "Edit",
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryBlue,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              color: AppTheme.accentBlue,
-              size: 28,
+              crossFadeState: isExpanded
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              duration: const Duration(milliseconds: 300),
             ),
           ],
         ),
