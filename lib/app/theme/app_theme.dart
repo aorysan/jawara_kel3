@@ -361,6 +361,7 @@ class AppTheme {
     return BottomNavigationBar(
       currentIndex: currentIndex,
       onTap: onTap,
+      backgroundColor: cardWhite,
       selectedItemColor: primaryBlue,
       unselectedItemColor: accentBlue,
       items: const [

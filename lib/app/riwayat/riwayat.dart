@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart'; // Pastikan sudah ada (flutter pub add intl)
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
+
+// IMPORT BACKEND
+import '../../services/riwayat_service.dart';
+import '../../models/riwayat_model.dart';
 
 class Riwayat extends StatefulWidget {
   const Riwayat({super.key});
@@ -15,176 +20,144 @@ class _RiwayatState extends State<Riwayat> {
   int _currentIndex = 4;
   String _selectedFilter = 'Semua';
 
+  // PANGGIL SERVICE
+  final RiwayatService _riwayatService = RiwayatService();
+
   final List<String> categories = ['Semua', 'Keuangan', 'Warga', 'Market'];
 
-  List<Map<String, dynamic>> get _filteredRiwayat {
-    final riwayatList = [
-      {
-        'judul': 'Pembayaran Iuran Diterima',
-        'detail': 'Budi Santoso membayar iuran bulan November',
-        'tanggal': '2025-11-20 14:30',
-        'kategori': 'Keuangan',
-        'icon': Icons.payment,
-        'color': AppTheme.primaryBlue,
-      },
-      {
-        'judul': 'Warga Baru Ditambahkan',
-        'detail': 'Siti Aminah telah ditambahkan ke data warga',
-        'tanggal': '2025-11-20 10:15',
-        'kategori': 'Warga',
-        'icon': Icons.person_add,
-        'color': Colors.green,
-      },
-      {
-        'judul': 'Produk Marketplace Terjual',
-        'detail': 'Nasi Goreng Spesial (5 porsi) - Bu Siti',
-        'tanggal': '2025-11-19 18:45',
-        'kategori': 'Market',
-        'icon': Icons.shopping_cart,
-        'color': Colors.orange,
-      },
-      {
-        'judul': 'Verifikasi Bukti Transfer',
-        'detail': 'Ahmad Hidayat - Pembayaran diverifikasi',
-        'tanggal': '2025-11-19 16:20',
-        'kategori': 'Keuangan',
-        'icon': Icons.check_circle,
-        'color': Colors.green,
-      },
-      {
-        'judul': 'Data Warga Diperbarui',
-        'detail': 'Fitri Handayani - Nomor telepon diperbarui',
-        'tanggal': '2025-11-19 14:00',
-        'kategori': 'Warga',
-        'icon': Icons.edit,
-        'color': AppTheme.accentBlue,
-      },
-      {
-        'judul': 'Produk Baru Ditambahkan',
-        'detail': 'Kopi Susu - Warung Pak Budi',
-        'tanggal': '2025-11-19 09:30',
-        'kategori': 'Market',
-        'icon': Icons.add_shopping_cart,
-        'color': AppTheme.primaryBlue,
-      },
-      {
-        'judul': 'Tunggakan Terdeteksi',
-        'detail': 'Dewi Lestari memiliki tunggakan 2 bulan',
-        'tanggal': '2025-11-18 15:10',
-        'kategori': 'Keuangan',
-        'icon': Icons.warning,
-        'color': Colors.red,
-      },
-      {
-        'judul': 'Pembayaran Iuran Diterima',
-        'detail': 'Rudi Hartono membayar iuran bulan November',
-        'tanggal': '2025-11-18 13:45',
-        'kategori': 'Keuangan',
-        'icon': Icons.payment,
-        'color': AppTheme.primaryBlue,
-      },
-    ];
+  // Helper Format Tanggal
+  String formatDate(DateTime date) {
+    return DateFormat('dd MMM yyyy, HH:mm').format(date);
+  }
 
-    if (_selectedFilter == 'Semua') {
-      return riwayatList;
+  // Helper Icon & Warna berdasarkan Kategori
+  Map<String, dynamic> getStyle(String kategori, String judul) {
+    if (kategori == 'Keuangan') {
+      if (judul.contains('Menunggu')) {
+        return {'icon': Icons.warning, 'color': Colors.orange};
+      }
+      return {'icon': Icons.payment, 'color': AppTheme.primaryBlue};
+    } else if (kategori == 'Warga') {
+      return {'icon': Icons.person_add, 'color': Colors.green};
+    } else {
+      return {'icon': Icons.shopping_cart, 'color': Colors.purple};
     }
-    return riwayatList
-        .where((item) => item['kategori'] == _selectedFilter)
-        .toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final displayedRiwayat = _filteredRiwayat;
-
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppTheme.buildTitleBar(title: 'Riwayat Aktivitas'),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Category Filter
-            SizedBox(
-              height: 40,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: categories.length,
-                itemBuilder: (context, index) {
-                  final category = categories[index];
-                  final isSelected = category == _selectedFilter;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
-                      onTap: () => setState(() => _selectedFilter = category),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppTheme.primaryBlue
-                              : AppTheme.cardWhite,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppTheme.accentBlue,
-                            width: 1,
+
+      // STREAM BUILDER: Mengambil data gabungan
+      body: StreamBuilder<List<RiwayatModel>>(
+        stream: _riwayatService.getCombinedRiwayat(),
+        builder: (context, snapshot) {
+
+          final List<RiwayatModel> allRiwayat = snapshot.data ?? [];
+
+          // FILTERING CLIENT SIDE
+          final displayedRiwayat = _selectedFilter == 'Semua'
+              ? allRiwayat
+              : allRiwayat
+                    .where((item) => item.kategori == _selectedFilter)
+                    .toList();
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Category Filter
+                SizedBox(
+                  height: 40,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: categories.length,
+                    itemBuilder: (context, index) {
+                      final category = categories[index];
+                      final isSelected = category == _selectedFilter;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          onTap: () =>
+                              setState(() => _selectedFilter = category),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppTheme.primaryBlue
+                                  : AppTheme.cardWhite,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppTheme.accentBlue,
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              category,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? AppTheme.cardWhite
+                                    : AppTheme.primaryBlue,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
-                        child: Text(
-                          category,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppTheme.cardWhite
-                                : AppTheme.primaryBlue,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Riwayat List
-            Text(
-              'Total: ${displayedRiwayat.length} aktivitas',
-              style: AppTheme.bodyText.copyWith(
-                fontWeight: FontWeight.w500,
-                color: AppTheme.accentBlue,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            if (displayedRiwayat.isEmpty)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(40.0),
-                  child: Column(
-                    children: [
-                      Icon(Icons.history, size: 64, color: AppTheme.accentBlue),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Belum ada riwayat',
-                        style: TextStyle(
-                          color: AppTheme.textGrey,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 ),
-              )
-            else
-              ...displayedRiwayat.map((item) => _buildRiwayatItem(item)),
-          ],
-        ),
+                const SizedBox(height: 24),
+
+                // Header Total
+                Text(
+                  'Total: ${displayedRiwayat.length} aktivitas',
+                  style: AppTheme.bodyText.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.accentBlue,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // LIST DATA
+                if (displayedRiwayat.isEmpty)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(40.0),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.history,
+                            size: 64,
+                            color: AppTheme.accentBlue,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Belum ada riwayat',
+                            style: TextStyle(
+                              color: AppTheme.textGrey,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  ...displayedRiwayat.map((item) => _buildRiwayatItem(item)),
+              ],
+            ),
+          );
+        },
       ),
+
       bottomNavigationBar: AppTheme.buildBottomNavigationBar(
         context: context,
         currentIndex: _currentIndex,
@@ -203,7 +176,10 @@ class _RiwayatState extends State<Riwayat> {
     );
   }
 
-  Widget _buildRiwayatItem(Map<String, dynamic> item) {
+  Widget _buildRiwayatItem(RiwayatModel item) {
+    // Dapatkan Style Icon & Warna sesuai kategori
+    final style = getStyle(item.kategori, item.judul);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -229,7 +205,7 @@ class _RiwayatState extends State<Riwayat> {
               color: AppTheme.backgroundColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(item['icon'], size: 24, color: item['color']),
+            child: Icon(style['icon'], size: 24, color: style['color']),
           ),
           const SizedBox(width: 12),
           // Content
@@ -238,7 +214,7 @@ class _RiwayatState extends State<Riwayat> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item['judul'],
+                  item.judul,
                   style: const TextStyle(
                     color: AppTheme.textBlack,
                     fontSize: 16,
@@ -247,26 +223,27 @@ class _RiwayatState extends State<Riwayat> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  item['detail'],
+                  item.detail,
                   style: AppTheme.bodyText.copyWith(color: AppTheme.textGrey),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.access_time,
                       size: 14,
                       color: AppTheme.accentBlue,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      item['tanggal'],
-                      style: TextStyle(
+                      formatDate(item.tanggal),
+                      style: const TextStyle(
                         color: AppTheme.accentBlue,
                         fontSize: 12,
                       ),
                     ),
                     const SizedBox(width: 12),
+                    // Badge Kategori
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -277,8 +254,8 @@ class _RiwayatState extends State<Riwayat> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        item['kategori'],
-                        style: TextStyle(
+                        item.kategori,
+                        style: const TextStyle(
                           color: AppTheme.primaryBlue,
                           fontSize: 11,
                           fontWeight: FontWeight.w500,

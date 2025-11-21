@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "383745751664",
+    "project_id": "jawara-kel3-1e193",
+    "storage_bucket": "jawara-kel3-1e193.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:383745751664:android:c5d3c45ab96ce6e88c52b5",
+        "android_client_info": {
+          "package_name": "com.example.jawara_kel3"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDliSJEOdP6nYSyxBoz3tIqXAAcemeeQ0Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
