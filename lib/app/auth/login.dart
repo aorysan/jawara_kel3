@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // Import Firebase Auth
 import '../theme/app_theme.dart';
 import '../dashboard/dashboard.dart';
 import '../../services/auth_service.dart'; // Pastikan path ini benar sesuai folder kamu

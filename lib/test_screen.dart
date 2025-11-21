@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 import 'services/auth_service.dart';
 import 'services/seeder_service.dart';
-import 'services/warga_service.dart';
 import 'services/keuangan_service.dart';
 import 'services/marketplace_service.dart'; // IMPORT BARU
-
-import 'models/warga_model.dart';
-import 'models/keuangan_model.dart';
 import 'models/marketplace_model.dart'; // IMPORT BARU
 
 class TestScreen extends StatefulWidget {
@@ -17,7 +13,6 @@ class TestScreen extends StatefulWidget {
 
 class _TestScreenState extends State<TestScreen> {
   final AuthService _auth = AuthService();
-  final WargaService _warga = WargaService();
   final SeederService _seeder = SeederService();
   final KeuanganService _keuangan = KeuanganService();
   final MarketplaceService _marketplace = MarketplaceService(); // SERVICE BARU
