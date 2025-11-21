@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'; // Pastikan sudah ada (flutter pub add intl)
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../riwayat/riwayat.dart';
-
-// IMPORT BACKEND
-import '../../services/marketplace_service.dart';
+import '../../view_models/market_viewmodel.dart';
 import '../../models/marketplace_model.dart';
+import '../../utils/formatters.dart';
 
 class Market extends StatefulWidget {
   const Market({super.key});
@@ -17,30 +16,7 @@ class Market extends StatefulWidget {
 }
 
 class _MarketState extends State<Market> {
-  int _currentIndex = 3;
-  String selectedCategory = 'Semua';
   final TextEditingController _searchController = TextEditingController();
-
-  // PANGGIL SERVICE
-  final MarketplaceService _marketService = MarketplaceService();
-
-  // Kategori yang tersedia
-  final List<String> categories = [
-    'Semua',
-    'Makanan',
-    'Minuman',
-    'Jasa',
-    'Kebutuhan',
-  ];
-
-  // Helper Format Rupiah
-  String formatRupiah(int number) {
-    return NumberFormat.currency(
-      locale: 'id',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(number);
-  }
 
   @override
   void dispose() {
@@ -53,11 +29,12 @@ class _MarketState extends State<Market> {
     final namaController = TextEditingController();
     final hargaController = TextEditingController();
     final deskripsiController = TextEditingController();
+    final viewModel = context.read<MarketViewModel>();
 
     showDialog(
       context: context,
       builder: (context) {
-        String kategoriDipilih = "Makanan"; // Default
+        String kategoriDipilih = "Makanan";
 
         return StatefulBuilder(
           builder: (context, setState) {
@@ -109,16 +86,13 @@ class _MarketState extends State<Market> {
                   onPressed: () async {
                     if (namaController.text.isNotEmpty &&
                         hargaController.text.isNotEmpty) {
-                      // Simpan ke Firebase
-                      await _marketService.tambahProduk(
-                        penjualId:
-                            "user_current", // Nanti diganti user login asli
-                        namaPenjual: "Saya Sendiri", // Sementara hardcode
+                      await viewModel.tambahProduk(
+                        penjualId: "user_current",
+                        namaPenjual: "Saya Sendiri",
                         namaProduk: namaController.text,
                         deskripsi: deskripsiController.text,
                         harga: int.parse(hargaController.text),
-                        kategori:
-                            kategoriDipilih, // Backend akan generate gambar sesuai ini
+                        kategori: kategoriDipilih,
                       );
                       if (!context.mounted) return;
                       Navigator.pop(context);
@@ -141,168 +115,162 @@ class _MarketState extends State<Market> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppTheme.buildTitleBar(title: 'Marketplace'),
+    return Consumer<MarketViewModel>(
+      builder: (context, viewModel, child) {
+        return Scaffold(
+          backgroundColor: AppTheme.backgroundColor,
+          appBar: AppTheme.buildTitleBar(title: 'Marketplace'),
 
-      // STREAM BUILDER UTAMA
-      body: StreamBuilder<List<MarketplaceModel>>(
-        stream: _marketService.getProdukList(),
-        builder: (context, snapshot) {
-          // Handle Loading & Error
-
-          final List<MarketplaceModel> allProduk = snapshot.data ?? [];
-
-          // LOGIKA FILTER
-          final filteredProduk = allProduk.where((produk) {
-            // 1. Filter Search
-            bool matchSearch = true;
-            if (_searchController.text.isNotEmpty) {
-              matchSearch = produk.namaProduk.toLowerCase().contains(
-                _searchController.text.toLowerCase(),
+          body: StreamBuilder<List<MarketplaceModel>>(
+            stream: viewModel.produkList,
+            builder: (context, snapshot) {
+              final List<MarketplaceModel> allProduk = snapshot.data ?? [];
+              final filteredProduk = viewModel.filterProdukList(
+                allProduk,
+                _searchController.text,
               );
-            }
-            // 2. Filter Kategori (Backend saya pakai bahasa inggris 'food', UI 'Makanan'. Kita sesuaikan simpel aja)
-            // Agar mudah, saat save tadi kita simpan string "Makanan" langsung ke database.
-            bool matchCategory = true;
-            if (selectedCategory != 'Semua') {
-              matchCategory = produk.kategori == selectedCategory;
-            }
 
-            return matchSearch && matchCategory;
-          }).toList();
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Search Bar
-                TextField(
-                  controller: _searchController,
-                  onChanged: (v) => setState(() {}), // Refresh saat ngetik
-                  decoration: InputDecoration(
-                    hintText: 'Cari produk...',
-                    hintStyle: const TextStyle(color: AppTheme.accentBlue),
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: AppTheme.accentBlue,
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (v) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Cari produk...',
+                        hintStyle: const TextStyle(color: AppTheme.accentBlue),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: AppTheme.accentBlue,
+                        ),
+                        filled: true,
+                        fillColor: AppTheme.cardWhite,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
                     ),
-                    filled: true,
-                    fillColor: AppTheme.cardWhite,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                // Category Filter
-                SizedBox(
-                  height: 40,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: categories.length,
-                    itemBuilder: (context, index) {
-                      final category = categories[index];
-                      final isSelected = category == selectedCategory;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: GestureDetector(
-                          onTap: () =>
-                              setState(() => selectedCategory = category),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppTheme.primaryBlue
-                                  : AppTheme.cardWhite,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: AppTheme.accentBlue,
-                                width: 1,
+                    // Category Filter
+                    SizedBox(
+                      height: 40,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: viewModel.categories.length,
+                        itemBuilder: (context, index) {
+                          final category = viewModel.categories[index];
+                          final isSelected =
+                              category == viewModel.selectedCategory;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () =>
+                                  viewModel.setSelectedCategory(category),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? AppTheme.primaryBlue
+                                      : AppTheme.cardWhite,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: AppTheme.accentBlue,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  category,
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? AppTheme.cardWhite
+                                        : AppTheme.primaryBlue,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                               ),
                             ),
-                            child: Text(
-                              category,
-                              style: TextStyle(
-                                color: isSelected
-                                    ? AppTheme.cardWhite
-                                    : AppTheme.primaryBlue,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Products Grid (Dinamis)
-                if (filteredProduk.isEmpty)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.only(top: 50),
-                      child: Text("Produk tidak ditemukan"),
+                          );
+                        },
+                      ),
                     ),
-                  )
-                else
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 16,
-                          crossAxisSpacing: 16,
-                          childAspectRatio: 0.75,
+                    const SizedBox(height: 24),
+
+                    // Products Grid (Dinamis)
+                    if (filteredProduk.isEmpty)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.only(top: 50),
+                          child: Text("Produk tidak ditemukan"),
                         ),
-                    itemCount: filteredProduk.length,
-                    itemBuilder: (context, index) {
-                      return _buildProductCard(filteredProduk[index]);
-                    },
-                  ),
-              ],
+                      )
+                    else
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 16,
+                              crossAxisSpacing: 16,
+                              childAspectRatio: 0.75,
+                            ),
+                        itemCount: filteredProduk.length,
+                        itemBuilder: (context, index) {
+                          return _buildProductCard(
+                            filteredProduk[index],
+                            viewModel,
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+
+          // FAB UNTUK JUAL PRODUK
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: _showAddProductDialog,
+            backgroundColor: AppTheme.primaryBlue,
+            icon: const Icon(Icons.store, color: Colors.white),
+            label: const Text(
+              "Jual Produk",
+              style: TextStyle(color: Colors.white),
             ),
-          );
-        },
-      ),
+          ),
 
-      // FAB UNTUK JUAL PRODUK
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddProductDialog,
-        backgroundColor: AppTheme.primaryBlue,
-        icon: const Icon(Icons.store, color: Colors.white),
-        label: const Text("Jual Produk", style: TextStyle(color: Colors.white)),
-      ),
-
-      bottomNavigationBar: AppTheme.buildBottomNavigationBar(
-        context: context,
-        currentIndex: _currentIndex,
-        onTap: (index) => AppTheme.handlePageNavigation(
-          context: context,
-          index: index,
-          currentPageIndex: 3,
-          setIndex: (i) => setState(() => _currentIndex = i),
-          getPage: (i) => i == 1
-              ? const DataWargaPage()
-              : i == 2
-              ? const Keuangan()
-              : const Riwayat(),
-        ),
-      ),
+          bottomNavigationBar: AppTheme.buildBottomNavigationBar(
+            context: context,
+            currentIndex: viewModel.currentIndex,
+            onTap: (index) => AppTheme.handlePageNavigation(
+              context: context,
+              index: index,
+              currentPageIndex: 3,
+              setIndex: (i) => viewModel.setCurrentIndex(i),
+              getPage: (i) => i == 1
+                  ? const DataWargaPage()
+                  : i == 2
+                  ? const Keuangan()
+                  : const Riwayat(),
+            ),
+          ),
+        );
+      },
     );
   }
 
-  // CARD PRODUK DINAMIS
-  Widget _buildProductCard(MarketplaceModel product) {
+  Widget _buildProductCard(
+    MarketplaceModel product,
+    MarketViewModel viewModel,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.cardWhite,
@@ -370,7 +338,7 @@ class _MarketState extends State<Market> {
                 const SizedBox(height: 4),
                 // Price
                 Text(
-                  formatRupiah(product.harga),
+                  Formatters.formatRupiah(product.harga),
                   style: const TextStyle(
                     color: AppTheme.primaryBlue,
                     fontSize: 16,

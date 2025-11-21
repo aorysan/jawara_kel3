@@ -30,7 +30,8 @@ class MarketplaceModel {
       deskripsi: data['deskripsi'] ?? '',
       harga: data['harga'] ?? 0,
       kategori: data['kategori'] ?? 'Umum',
-      fotoUrl: data['foto_url'] ?? 'https://via.placeholder.com/150',
+      fotoUrl:
+          data['foto_url'] ?? 'https://ui-avatars.com/api/?name=Item&size=150',
       rating: (data['rating'] ?? 0.0).toDouble(),
     );
   }

@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
 import 'dart:io';
 import 'firebase_options.dart';
-import 'auth_gate.dart'; // Import satpamnya
+import 'auth_gate.dart';
+import 'view_models/login_viewmodel.dart';
+import 'view_models/dashboard_viewmodel.dart';
+import 'view_models/data_warga_viewmodel.dart';
+import 'view_models/keuangan_viewmodel.dart';
+import 'view_models/market_viewmodel.dart';
+import 'view_models/riwayat_viewmodel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,11 +37,20 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Jawara Mobile',
-      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
-      // PENTING: Home-nya adalah AuthGate, bukan LandingPage langsung
-      home: const AuthGate(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => LoginViewModel()),
+        ChangeNotifierProvider(create: (_) => DashboardViewModel()),
+        ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
+        ChangeNotifierProvider(create: (_) => KeuanganViewModel()),
+        ChangeNotifierProvider(create: (_) => MarketViewModel()),
+        ChangeNotifierProvider(create: (_) => RiwayatViewModel()),
+      ],
+      child: MaterialApp(
+        title: 'Jawara Mobile',
+        theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
+        home: const AuthGate(),
+      ),
     );
   }
 }

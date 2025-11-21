@@ -22,7 +22,7 @@ class SeederService {
         'status_pernikahan': 'Menikah',
         'pekerjaan': 'PNS',
         'foto_ktp_url':
-            'https://placeholder.co/400', // Gambar placeholder sementara
+            'https://ui-avatars.com/api/?name=Produk&size=400', // Gambar placeholder sementara
       },
       {
         'nama': 'Siti Aminah',
@@ -32,7 +32,7 @@ class SeederService {
         'rw': '05',
         'status_pernikahan': 'Belum Menikah',
         'pekerjaan': 'Mahasiswa',
-        'foto_ktp_url': 'https://placeholder.co/400',
+        'foto_ktp_url': 'https://ui-avatars.com/api/?name=Warga+1&size=400',
       },
       {
         'nama': 'Joko Anwar',
@@ -42,7 +42,7 @@ class SeederService {
         'rw': '05',
         'status_pernikahan': 'Cerai Hidup',
         'pekerjaan': 'Wiraswasta',
-        'foto_ktp_url': 'https://placeholder.co/400',
+        'foto_ktp_url': 'https://ui-avatars.com/api/?name=Warga+2&size=400',
       },
     ];
 

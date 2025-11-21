@@ -1,0 +1,126 @@
+import 'package:flutter/foundation.dart';
+import '../services/warga_service.dart';
+import '../models/warga_model.dart';
+
+class DataWargaViewModel extends ChangeNotifier {
+  final WargaService _wargaService = WargaService();
+
+  int _currentIndex = 1;
+  int get currentIndex => _currentIndex;
+
+  String _selectedFilter = 'Semua';
+  String get selectedFilter => _selectedFilter;
+
+  String? _expandedWargaId;
+  String? get expandedWargaId => _expandedWargaId;
+
+  void setCurrentIndex(int index) {
+    _currentIndex = index;
+    notifyListeners();
+  }
+
+  void setSelectedFilter(String filter) {
+    _selectedFilter = filter;
+    notifyListeners();
+  }
+
+  void toggleExpandedWarga(String? wargaId) {
+    _expandedWargaId = (_expandedWargaId == wargaId) ? null : wargaId;
+    notifyListeners();
+  }
+
+  Stream<List<WargaModel>> get wargaList => _wargaService.getWargaList();
+
+  Future<void> tambahWarga({
+    required String nama,
+    required String nik,
+    required String alamat,
+    required String rt,
+    required String rw,
+  }) async {
+    await _wargaService.tambahWarga(
+      nama: nama,
+      nik: nik,
+      alamat: alamat,
+      rt: rt,
+      rw: rw,
+    );
+  }
+
+  Future<void> updateWarga({
+    required String id,
+    required String nama,
+    required String nik,
+    required String alamat,
+    required String rt,
+    required String rw,
+  }) async {
+    await _wargaService.updateWarga(
+      id: id,
+      nama: nama,
+      nik: nik,
+      alamat: alamat,
+      rt: rt,
+      rw: rw,
+    );
+  }
+
+  // Get unique RT values from warga list
+  List<String> getUniqueRT(List<WargaModel> wargaList) {
+    final rtSet = <String>{};
+    for (var warga in wargaList) {
+      if (warga.rt.isNotEmpty) {
+        rtSet.add(warga.rt);
+      }
+    }
+    final rtList = rtSet.toList()..sort();
+    return rtList;
+  }
+
+  // Get unique RW values from warga list
+  List<String> getUniqueRW(List<WargaModel> wargaList) {
+    final rwSet = <String>{};
+    for (var warga in wargaList) {
+      if (warga.rw.isNotEmpty) {
+        rwSet.add(warga.rw);
+      }
+    }
+    final rwList = rwSet.toList()..sort();
+    return rwList;
+  }
+
+  List<WargaModel> filterWargaList(
+    List<WargaModel> wargaList,
+    String searchQuery,
+  ) {
+    List<WargaModel> filtered = wargaList;
+
+    // Filter berdasarkan kategori
+    if (_selectedFilter != 'Semua') {
+      filtered = filtered.where((w) {
+        if (_selectedFilter.startsWith('RT ')) {
+          final rtValue = _selectedFilter.replaceFirst('RT ', '');
+          return w.rt == rtValue;
+        }
+        if (_selectedFilter.startsWith('RW ')) {
+          final rwValue = _selectedFilter.replaceFirst('RW ', '');
+          return w.rw == rwValue;
+        }
+        return true;
+      }).toList();
+    }
+
+    // Filter berdasarkan pencarian
+    if (searchQuery.isNotEmpty) {
+      filtered = filtered
+          .where(
+            (w) =>
+                w.nama.toLowerCase().contains(searchQuery.toLowerCase()) ||
+                w.nik.contains(searchQuery),
+          )
+          .toList();
+    }
+
+    return filtered;
+  }
+}

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../dashboard/dashboard.dart';
-import '../../services/auth_service.dart'; // Pastikan path ini benar sesuai folder kamu
+import '../../view_models/login_viewmodel.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -11,59 +12,38 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  // 1. Siapkan Controller untuk menangkap input
+  // 1. Controllers untuk input
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // 2. Panggil Service Backend
-  final AuthService _authService = AuthService();
-
-  // 3. Status Loading (biar tombol muter saat proses login)
-  bool _isLoading = false;
-
   // Fungsi untuk menangani Login
   Future<void> _handleLogin() async {
-    // Validasi input kosong
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Email dan Password tidak boleh kosong')),
-      );
-      return;
-    }
+    final viewModel = context.read<LoginViewModel>();
 
-    setState(() {
-      _isLoading = true; // Mulai loading
-    });
+    final success = await viewModel.login(
+      _emailController.text,
+      _passwordController.text,
+    );
 
-    try {
-      // PANGGIL BACKEND FIREBASE DI SINI
-      await _authService.signIn(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      );
+    if (!mounted) return;
 
+    if (success) {
       // Jika sukses, pindah ke Dashboard
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => Scaffold(body: Dashboard())),
-        );
-      }
-    } catch (e) {
-      // Jika gagal, tampilkan pesan error
-      if (mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => const Scaffold(body: Dashboard()),
+        ),
+      );
+    } else {
+      // Jika gagal, tampilkan error dari ViewModel
+      if (viewModel.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal Login: ${e.toString()}'),
+            content: Text(viewModel.errorMessage!),
             backgroundColor: Colors.red,
           ),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false; // Selesai loading
-        });
+        viewModel.clearError();
       }
     }
   }
@@ -158,35 +138,39 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               const SizedBox(height: 18),
 
-                              // Login button dengan Loading State
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.primaryBlue,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                onPressed: _isLoading
-                                    ? null
-                                    : _handleLogin, // Disable jika loading
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(
-                                        'Masuk',
-                                        style: AppTheme.bodyText.copyWith(
-                                          color: AppTheme.backgroundColor,
-                                        ),
+                              // Login button dengan Loading State dari ViewModel
+                              Consumer<LoginViewModel>(
+                                builder: (context, viewModel, child) {
+                                  return ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.primaryBlue,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 14,
                                       ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    onPressed: viewModel.isLoading
+                                        ? null
+                                        : _handleLogin,
+                                    child: viewModel.isLoading
+                                        ? const SizedBox(
+                                            height: 20,
+                                            width: 20,
+                                            child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : Text(
+                                            'Masuk',
+                                            style: AppTheme.bodyText.copyWith(
+                                              color: AppTheme.backgroundColor,
+                                            ),
+                                          ),
+                                  );
+                                },
                               ),
                               const SizedBox(height: 14),
 

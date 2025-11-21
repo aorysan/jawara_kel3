@@ -29,7 +29,7 @@ class AppTheme {
 
   /// Style untuk judul besar (contoh: "RT/RW Manager")
   static const TextStyle titleLarge = TextStyle(
-    color: backgroundColor,
+    color: cardWhite,
     fontSize: 24,
     fontFamily: 'Arimo',
     fontWeight: FontWeight.w400,
@@ -187,7 +187,8 @@ class AppTheme {
   // ========== HELPER WIDGETS ==========
 
   /// Widget untuk membuat stat card dengan style konsisten
-  static Widget buildStatCard(String title, String amount, String subtitle) {
+  /// [subtitle] bersifat opsional, jika tidak diberikan maka tidak akan ditampilkan
+  static Widget buildStatCard(String title, String amount, [String? subtitle]) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -225,7 +226,8 @@ class AppTheme {
                   title,
                   style: const TextStyle(
                     color: AppTheme.accentBlue,
-                    fontSize: 14,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -240,11 +242,13 @@ class AppTheme {
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(color: AppTheme.primaryBlue, fontSize: 14),
-          ),
+          if (subtitle != null && subtitle.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: const TextStyle(color: AppTheme.primaryBlue, fontSize: 14),
+            ),
+          ],
         ],
       ),
     );
