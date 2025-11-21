@@ -52,14 +52,7 @@ class _DashboardState extends State<Dashboard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('Dashboard', style: AppTheme.titleMedium),
-                          const Text(
-                            "Overview RT/RW",
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
+                          Text('Dashboard', style: AppTheme.titleLarge),
                         ],
                       ),
                     ),

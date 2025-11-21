@@ -5,6 +5,8 @@ import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
 import 'detail_warga.dart';
+import 'edit_warga.dart';
+import 'tambah_warga.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
 
@@ -15,92 +17,48 @@ class DataWargaPage extends StatefulWidget {
   State<DataWargaPage> createState() => _DataWargaPageState();
 }
 
-class _DataWargaPageState extends State<DataWargaPage> {
+class _DataWargaPageState extends State<DataWargaPage>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
+  late TabController _tabController;
+  bool _isSpeedDialOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
-  // FUNGSI TAMBAH WARGA (Pop-up Dialog)
+  // FUNGSI TAMBAH WARGA (Full Screen Page)
   void _showAddWargaDialog() {
-    final namaController = TextEditingController();
-    final nikController = TextEditingController();
-    final alamatController = TextEditingController();
-    final rtController = TextEditingController();
-    final rwController = TextEditingController();
-    final viewModel = context.read<DataWargaViewModel>();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const TambahWargaPage()),
+    );
+  }
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Tambah Warga Baru"),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: namaController,
-                decoration: const InputDecoration(labelText: "Nama Lengkap"),
-              ),
-              TextField(
-                controller: nikController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: "NIK"),
-              ),
-              TextField(
-                controller: alamatController,
-                decoration: const InputDecoration(labelText: "Alamat"),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: rtController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: "RT"),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: rwController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: "RW"),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (namaController.text.isNotEmpty) {
-                await viewModel.tambahWarga(
-                  nama: namaController.text,
-                  nik: nikController.text,
-                  alamat: alamatController.text,
-                  rt: rtController.text,
-                  rw: rwController.text,
-                );
-                if (!context.mounted) return;
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Warga berhasil ditambahkan!")),
-                );
-              }
-            },
-            child: const Text("Simpan"),
-          ),
-        ],
+  void _navigateToMutasiMasuk() {
+    setState(() => _isSpeedDialOpen = false);
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const TambahWargaPage()),
+    );
+  }
+
+  void _navigateToMutasiKeluar() {
+    setState(() => _isSpeedDialOpen = false);
+    // TODO: Navigate to Mutasi Keluar page
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Mutasi Keluar - Fitur akan segera hadir'),
+        backgroundColor: Colors.orange,
       ),
     );
   }
@@ -111,188 +69,185 @@ class _DataWargaPageState extends State<DataWargaPage> {
       builder: (context, viewModel, child) {
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
-          appBar: AppTheme.buildTitleBar(title: 'Data Warga'),
+          appBar: AppBar(
+            backgroundColor: AppTheme.primaryBlue,
+            title: const Text(
+              'Data Warga',
+              style: TextStyle(color: Colors.white),
+            ),
+            elevation: 0,
+            bottom: TabBar(
+              controller: _tabController,
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.white70,
+              indicatorColor: Colors.white,
+              indicatorWeight: 3,
+              tabs: const [
+                Tab(text: 'Mutasi'),
+                Tab(text: 'Keluarga'),
+              ],
+            ),
+          ),
 
-          // STREAM BUILDER: Mendengarkan data dari Firebase secara Live
-          body: StreamBuilder<List<WargaModel>>(
-            stream: viewModel.wargaList,
-            builder: (context, snapshot) {
-              // 1. Handle Loading & Error
-              if (snapshot.hasError) {
-                return Center(child: Text("Terjadi Error: ${snapshot.error}"));
-              }
+          body: TabBarView(
+            controller: _tabController,
+            children: [
+              // Tab Mutasi
+              _buildMutasiTab(viewModel),
+              // Tab Keluarga
+              _buildKeluargaTab(viewModel),
+            ],
+          ),
 
-              // 2. Ambil Data dari Snapshot
-              final List<WargaModel> allWarga = snapshot.data ?? [];
-
-              // 3. LOGIKA FILTER menggunakan ViewModel
-              List<WargaModel> filteredWarga = viewModel.filterWargaList(
-                allWarga,
-                _searchController.text,
-              );
-
-              // 4. Hitung Statistik Realtime
-              final totalWarga = allWarga.length.toString();
-              // Simulasi gender (karena belum ada field gender di model backend sederhana kita)
-              final totalLaki = (allWarga.length / 2).floor().toString();
-              final totalPerempuan = (allWarga.length / 2).ceil().toString();
-
-              return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTheme.paddingHorizontal,
-                  vertical: AppTheme.paddingVertical,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-
-                    // Stat cards (Dinamis)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppTheme.buildStatCard(
-                            'Total Warga',
-                            'Jumlah: $totalWarga',
+          // FAB dengan SpeedDial Menu
+          floatingActionButton: SizedBox(
+            height: 250,
+            child: Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                // Menu Items dengan animasi dari bawah ke atas
+                if (_isSpeedDialOpen) ...[
+                  // Mutasi Keluar
+                  Positioned(
+                    bottom: 120,
+                    right: 0,
+                    child: TweenAnimationBuilder<double>(
+                      duration: const Duration(milliseconds: 200),
+                      tween: Tween(begin: 60.0, end: 0.0),
+                      curve: Curves.easeOut,
+                      builder: (context, value, child) {
+                        return Transform.translate(
+                          offset: Offset(0, value),
+                          child: Opacity(
+                            opacity: value <= 0 ? 1.0 : 1.0 - (value / 60),
+                            child: child,
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: AppTheme.buildStatCard(
-                            'Keluarga',
-                            'Jumlah: $totalWarga',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppTheme.spacingMedium),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppTheme.buildStatCard(
-                            'Laki-laki',
-                            'Jumlah: $totalLaki',
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: AppTheme.buildStatCard(
-                            'Perempuan',
-                            'Jumlah: $totalPerempuan',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppTheme.paddingVertical),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
+                        );
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppTheme.cardWhite,
+                              color: Colors.white,
                               borderRadius: BorderRadius.circular(8),
-                              boxShadow: const [
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Color(0x1A000000),
-                                  offset: Offset(2, 2),
+                                  color: Colors.black.withValues(alpha: 0.2),
                                   blurRadius: 4,
-                                  spreadRadius: 0,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
-                            child: TextField(
-                              controller: _searchController,
-                              onChanged: (value) => setState(() {}),
-                              decoration: InputDecoration(
-                                hintText: 'Cari warga...',
-                                hintStyle: const TextStyle(
-                                  color: AppTheme.accentBlue,
-                                ),
-                                prefixIcon: const Icon(
-                                  Icons.search,
-                                  color: AppTheme.accentBlue,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 14,
-                                ),
+                            child: const Text(
+                              'Mutasi Keluar',
+                              style: TextStyle(
+                                color: AppTheme.textBlack,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        // Filter Button
-                        Container(
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryBlue,
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x1A000000),
-                                offset: Offset(2, 2),
-                                blurRadius: 4,
-                                spreadRadius: 0,
-                              ),
-                            ],
-                          ),
-                          child: IconButton(
-                            onPressed: () => _showFilterDialog(viewModel),
-                            icon: const Icon(
-                              Icons.filter_list,
+                          const SizedBox(width: 12),
+                          FloatingActionButton(
+                            heroTag: 'mutasi_keluar',
+                            mini: true,
+                            backgroundColor: Colors.orange,
+                            onPressed: _navigateToMutasiKeluar,
+                            child: const Icon(
+                              Icons.output_rounded,
                               color: Colors.white,
                             ),
-                            tooltip: 'Filter',
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppTheme.paddingVertical),
-
-                    // Judul List
-                    Text(
-                      'Daftar Warga (${filteredWarga.length})',
-                      style: AppTheme.statTitle(
-                        AppTheme.primaryBlue,
-                      ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: AppTheme.spacingMedium),
-
-                    // LIST WARGA (Hasil Render)
-                    if (filteredWarga.isEmpty)
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Text(
-                            'Data tidak ditemukan',
-                            style: TextStyle(color: AppTheme.textGrey),
-                          ),
-                        ),
-                      )
-                    else
-                      ...filteredWarga.map(
-                        (warga) => _buildWargaCard(
-                          warga,
-                          viewModel: viewModel,
-                          isExpanded: viewModel.expandedWargaId == warga.id,
-                          onTap: () {
-                            viewModel.toggleExpandedWarga(warga.id);
-                          },
-                        ),
+                        ],
                       ),
-
-                    const SizedBox(height: 32),
-                  ],
+                    ),
+                  ),
+                  // Mutasi Masuk
+                  Positioned(
+                    bottom: 60,
+                    right: 0,
+                    child: TweenAnimationBuilder<double>(
+                      duration: const Duration(milliseconds: 250),
+                      tween: Tween(begin: 60.0, end: 0.0),
+                      curve: Curves.easeOut,
+                      builder: (context, value, child) {
+                        return Transform.translate(
+                          offset: Offset(0, value),
+                          child: Opacity(
+                            opacity: value <= 0 ? 1.0 : 1.0 - (value / 60),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.2),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Text(
+                              'Mutasi Masuk',
+                              style: TextStyle(
+                                color: AppTheme.textBlack,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          FloatingActionButton(
+                            heroTag: 'mutasi_masuk',
+                            mini: true,
+                            backgroundColor: Colors.green,
+                            onPressed: _navigateToMutasiMasuk,
+                            child: const Icon(
+                              Icons.input_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                // Main FAB - Tetap di posisi bawah kanan
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+                  child: FloatingActionButton(
+                    heroTag: 'main_fab',
+                    onPressed: () {
+                      setState(() => _isSpeedDialOpen = !_isSpeedDialOpen);
+                    },
+                    backgroundColor: AppTheme.primaryBlue,
+                    child: AnimatedRotation(
+                      turns: _isSpeedDialOpen ? 0.125 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(
+                        _isSpeedDialOpen ? Icons.close : Icons.add,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
-              );
-            },
-          ),
-
-          // FAB untuk Tambah Data
-          floatingActionButton: FloatingActionButton(
-            onPressed: _showAddWargaDialog,
-            backgroundColor: AppTheme.primaryBlue,
-            child: const Icon(Icons.add, color: Colors.white),
+              ],
+            ),
           ),
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
@@ -315,20 +270,299 @@ class _DataWargaPageState extends State<DataWargaPage> {
     );
   }
 
+  // TAB MUTASI
+  Widget _buildMutasiTab(DataWargaViewModel viewModel) {
+    return StreamBuilder<List<WargaModel>>(
+      stream: viewModel.wargaList,
+      builder: (context, snapshot) {
+        // 1. Handle Loading & Error
+        if (snapshot.hasError) {
+          return Center(child: Text("Terjadi Error: ${snapshot.error}"));
+        }
+
+        // 2. Ambil Data dari Snapshot
+        final List<WargaModel> allWarga = snapshot.data ?? [];
+
+        // 3. LOGIKA FILTER menggunakan ViewModel
+        List<WargaModel> filteredWarga = viewModel.filterWargaList(
+          allWarga,
+          _searchController.text,
+        );
+
+        // 4. Hitung Statistik Realtime
+        final totalWarga = allWarga.length.toString();
+        // Simulasi gender (karena belum ada field gender di model backend sederhana kita)
+        final totalLaki = (allWarga.length / 2).floor().toString();
+        final totalPerempuan = (allWarga.length / 2).ceil().toString();
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.paddingHorizontal,
+            vertical: AppTheme.paddingVertical,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Stat cards (Dinamis)
+              Row(
+                children: [
+                  Expanded(
+                    child: AppTheme.buildStatCard(
+                      'Total Warga',
+                      'Jumlah: $totalWarga',
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: AppTheme.buildStatCard(
+                      'Keluarga',
+                      'Jumlah: $totalWarga',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.spacingMedium),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppTheme.buildStatCard(
+                      'Laki-laki',
+                      'Jumlah: $totalLaki',
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: AppTheme.buildStatCard(
+                      'Perempuan',
+                      'Jumlah: $totalPerempuan',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.paddingVertical),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardWhite,
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1A000000),
+                            offset: Offset(2, 2),
+                            blurRadius: 4,
+                            spreadRadius: 0,
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: 'Cari warga...',
+                          hintStyle: const TextStyle(
+                            color: AppTheme.accentBlue,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: AppTheme.accentBlue,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Filter Button
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryBlue,
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1A000000),
+                          offset: Offset(2, 2),
+                          blurRadius: 4,
+                          spreadRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      onPressed: () => _showFilterDialog(viewModel, allWarga),
+                      icon: const Icon(Icons.filter_list, color: Colors.white),
+                      tooltip: 'Filter',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.paddingVertical),
+
+              // Judul List
+              Text(
+                'Daftar Warga (${filteredWarga.length})',
+                style: AppTheme.statTitle(
+                  AppTheme.primaryBlue,
+                ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: AppTheme.spacingMedium),
+
+              // LIST WARGA (Hasil Render)
+              if (filteredWarga.isEmpty)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Text(
+                      'Data tidak ditemukan',
+                      style: TextStyle(color: AppTheme.textGrey),
+                    ),
+                  ),
+                )
+              else
+                ...filteredWarga.map(
+                  (warga) => _buildWargaCard(
+                    warga,
+                    viewModel: viewModel,
+                    isExpanded: viewModel.expandedWargaId == warga.id,
+                    onTap: () {
+                      viewModel.toggleExpandedWarga(warga.id);
+                    },
+                  ),
+                ),
+
+              const SizedBox(height: 32),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // TAB KELUARGA
+  Widget _buildKeluargaTab(DataWargaViewModel viewModel) {
+    return StreamBuilder<List<WargaModel>>(
+      stream: viewModel.wargaList,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text("Terjadi Error: ${snapshot.error}"));
+        }
+
+        final List<WargaModel> allWarga = snapshot.data ?? [];
+
+        // Group warga by keluarga (for now, just show all as placeholder)
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(AppTheme.paddingHorizontal),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 16),
+              Text(
+                'Data Keluarga',
+                style: AppTheme.statTitle(
+                  AppTheme.primaryBlue,
+                ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 16),
+
+              // Placeholder untuk data keluarga
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: AppTheme.cardDecoration(),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.family_restroom,
+                      size: 80,
+                      color: AppTheme.accentBlue.withValues(alpha: 0.3),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Fitur Data Keluarga',
+                      style: AppTheme.statTitle(AppTheme.primaryBlue),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Total ${allWarga.length} warga terdaftar',
+                      style: AppTheme.bodyText.copyWith(
+                        color: AppTheme.textGrey,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Fitur pengelompokan data keluarga akan segera hadir',
+                      textAlign: TextAlign.center,
+                      style: AppTheme.bodyText.copyWith(
+                        color: AppTheme.textGrey,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   // FUNGSI SHOW FILTER DIALOG
-  void _showFilterDialog(DataWargaViewModel viewModel) {
+  void _showFilterDialog(
+    DataWargaViewModel viewModel,
+    List<WargaModel> allWarga,
+  ) {
+    final uniqueRT = viewModel.getUniqueRT(allWarga);
+    final uniqueRW = viewModel.getUniqueRW(allWarga);
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Filter Data Warga'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildFilterOption(viewModel, 'Semua'),
-            _buildFilterOption(viewModel, 'RT 01'),
-            _buildFilterOption(viewModel, 'RT 02'),
-            _buildFilterOption(viewModel, 'RW 05'),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildFilterOption(viewModel, 'Semua'),
+              if (uniqueRT.isNotEmpty) ...[
+                const Padding(
+                  padding: EdgeInsets.only(top: 8, bottom: 4, left: 16),
+                  child: Text(
+                    'RT',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.accentBlue,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                ...uniqueRT.map(
+                  (rt) => _buildFilterOption(viewModel, 'RT $rt'),
+                ),
+              ],
+              if (uniqueRW.isNotEmpty) ...[
+                const Padding(
+                  padding: EdgeInsets.only(top: 8, bottom: 4, left: 16),
+                  child: Text(
+                    'RW',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.accentBlue,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                ...uniqueRW.map(
+                  (rw) => _buildFilterOption(viewModel, 'RW $rw'),
+                ),
+              ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -342,7 +576,6 @@ class _DataWargaPageState extends State<DataWargaPage> {
 
   // WIDGET PENDUKUNG
   Widget _buildFilterOption(DataWargaViewModel viewModel, String label) {
-    final bool isActive = viewModel.selectedFilter == label;
     return ListTile(
       title: Text(label),
       leading: Radio<String>(
@@ -506,10 +739,10 @@ class _DataWargaPageState extends State<DataWargaPage> {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          // TODO: Navigate to Edit Warga Page
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text("Fitur Edit akan segera hadir!"),
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => EditWargaPage(warga: data),
                             ),
                           );
                         },

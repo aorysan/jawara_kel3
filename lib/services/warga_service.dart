@@ -41,4 +41,31 @@ class WargaService {
       }).toList();
     });
   }
+
+  // 3. UPDATE: Edit Data Warga
+  Future<void> updateWarga({
+    required String id,
+    required String nama,
+    required String nik,
+    required String alamat,
+    required String rt,
+    required String rw,
+  }) async {
+    try {
+      // Generate URL gambar dummy baru
+      String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
+
+      await _wargaRef.doc(id).update({
+        'nama': nama,
+        'nik': nik,
+        'alamat': alamat,
+        'rt': rt,
+        'rw': rw,
+        'foto_ktp_url': dummyFoto,
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Gagal memperbarui data warga: $e');
+    }
+  }
 }

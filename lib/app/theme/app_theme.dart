@@ -29,7 +29,7 @@ class AppTheme {
 
   /// Style untuk judul besar (contoh: "RT/RW Manager")
   static const TextStyle titleLarge = TextStyle(
-    color: backgroundColor,
+    color: cardWhite,
     fontSize: 24,
     fontFamily: 'Arimo',
     fontWeight: FontWeight.w400,

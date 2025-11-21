@@ -102,12 +102,14 @@ class DetailWargaPage extends StatelessWidget {
                   const Divider(),
                   _buildInfoRow('No. Handphone', noHp),
                   const Divider(),
-                  _buildInfoRow('Agama', 'Islam'), // Contoh hardcode
+                  _buildInfoRow('Keluarga', '-'),
                   const Divider(),
                   _buildInfoRow(
                     'Jenis Kelamin',
                     'Laki-laki',
                   ), // Contoh hardcode
+                  const Divider(),
+                  _buildInfoRow('Agama', 'Islam'), // Contoh hardcode
                 ],
               ),
             ),

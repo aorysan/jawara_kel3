@@ -47,8 +47,46 @@ class DataWargaViewModel extends ChangeNotifier {
     );
   }
 
-  Future<void> hapusWarga(String docId) async {
-    await _wargaService.hapusWarga(docId);
+  Future<void> updateWarga({
+    required String id,
+    required String nama,
+    required String nik,
+    required String alamat,
+    required String rt,
+    required String rw,
+  }) async {
+    await _wargaService.updateWarga(
+      id: id,
+      nama: nama,
+      nik: nik,
+      alamat: alamat,
+      rt: rt,
+      rw: rw,
+    );
+  }
+
+  // Get unique RT values from warga list
+  List<String> getUniqueRT(List<WargaModel> wargaList) {
+    final rtSet = <String>{};
+    for (var warga in wargaList) {
+      if (warga.rt.isNotEmpty) {
+        rtSet.add(warga.rt);
+      }
+    }
+    final rtList = rtSet.toList()..sort();
+    return rtList;
+  }
+
+  // Get unique RW values from warga list
+  List<String> getUniqueRW(List<WargaModel> wargaList) {
+    final rwSet = <String>{};
+    for (var warga in wargaList) {
+      if (warga.rw.isNotEmpty) {
+        rwSet.add(warga.rw);
+      }
+    }
+    final rwList = rwSet.toList()..sort();
+    return rwList;
   }
 
   List<WargaModel> filterWargaList(
@@ -60,9 +98,14 @@ class DataWargaViewModel extends ChangeNotifier {
     // Filter berdasarkan kategori
     if (_selectedFilter != 'Semua') {
       filtered = filtered.where((w) {
-        if (_selectedFilter == 'RT 01') return w.rt == '01';
-        if (_selectedFilter == 'RT 02') return w.rt == '02';
-        if (_selectedFilter == 'RW 05') return w.rw == '05';
+        if (_selectedFilter.startsWith('RT ')) {
+          final rtValue = _selectedFilter.replaceFirst('RT ', '');
+          return w.rt == rtValue;
+        }
+        if (_selectedFilter.startsWith('RW ')) {
+          final rwValue = _selectedFilter.replaceFirst('RW ', '');
+          return w.rw == rwValue;
+        }
         return true;
       }).toList();
     }

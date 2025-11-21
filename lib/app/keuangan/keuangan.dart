@@ -96,7 +96,7 @@ class _KeuanganState extends State<Keuangan> {
     return Consumer<KeuanganViewModel>(
       builder: (context, viewModel, child) {
         return Scaffold(
-          backgroundColor: AppTheme.backgroundColor,
+          backgroundColor: AppTheme.cardWhite,
           appBar: AppTheme.buildTitleBar(title: 'Keuangan'),
 
           // STREAM BUILDER UTAMA
