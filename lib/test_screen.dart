@@ -152,14 +152,16 @@ class _TestScreenState extends State<TestScreen> {
               child: StreamBuilder<List<MarketplaceModel>>(
                 stream: _marketplace.getProdukList(),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData)
+                  if (!snapshot.hasData) {
                     return const Center(child: CircularProgressIndicator());
+                  }
                   final produkList = snapshot.data!;
 
-                  if (produkList.isEmpty)
+                  if (produkList.isEmpty) {
                     return const Center(
                       child: Text("Belum ada produk dijual."),
                     );
+                  }
 
                   return GridView.builder(
                     gridDelegate:

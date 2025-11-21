@@ -25,6 +25,7 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _handleLogin() async {
     // Validasi input kosong
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email dan Password tidak boleh kosong')),
       );
@@ -194,8 +195,8 @@ class _LoginPageState extends State<LoginPage> {
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color: AppTheme.accentBlue.withOpacity(
-                                        0.7,
+                                      color: AppTheme.accentBlue.withValues(
+                                        alpha: 0.7,
                                       ),
                                       thickness: 1.2,
                                     ),
@@ -210,8 +211,8 @@ class _LoginPageState extends State<LoginPage> {
                                   const SizedBox(width: AppTheme.spacingMedium),
                                   Expanded(
                                     child: Divider(
-                                      color: AppTheme.accentBlue.withOpacity(
-                                        0.7,
+                                      color: AppTheme.accentBlue.withValues(
+                                        alpha: 0.7,
                                       ),
                                       thickness: 1.2,
                                     ),

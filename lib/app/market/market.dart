@@ -53,72 +53,89 @@ class _MarketState extends State<Market> {
     final namaController = TextEditingController();
     final hargaController = TextEditingController();
     final deskripsiController = TextEditingController();
-    String kategoriDipilih = "Makanan"; // Default
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Jual Produk Baru"),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: namaController,
-                decoration: const InputDecoration(labelText: "Nama Produk"),
-              ),
-              TextField(
-                controller: hargaController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: "Harga (Rp)"),
-              ),
-              TextField(
-                controller: deskripsiController,
-                decoration: const InputDecoration(
-                  labelText: "Deskripsi Singkat",
+      builder: (context) {
+        String kategoriDipilih = "Makanan"; // Default
+
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text("Jual Produk Baru"),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: namaController,
+                      decoration: const InputDecoration(
+                        labelText: "Nama Produk",
+                      ),
+                    ),
+                    TextField(
+                      controller: hargaController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: "Harga (Rp)",
+                      ),
+                    ),
+                    TextField(
+                      controller: deskripsiController,
+                      decoration: const InputDecoration(
+                        labelText: "Deskripsi Singkat",
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: kategoriDipilih,
+                      decoration: const InputDecoration(labelText: "Kategori"),
+                      items: ["Makanan", "Minuman", "Jasa", "Kebutuhan"]
+                          .map(
+                            (e) => DropdownMenuItem(value: e, child: Text(e)),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => kategoriDipilih = v!),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                value: kategoriDipilih,
-                decoration: const InputDecoration(labelText: "Kategori"),
-                items: ["Makanan", "Minuman", "Jasa", "Kebutuhan"]
-                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                    .toList(),
-                onChanged: (v) => kategoriDipilih = v!,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (namaController.text.isNotEmpty &&
-                  hargaController.text.isNotEmpty) {
-                // Simpan ke Firebase
-                await _marketService.tambahProduk(
-                  penjualId: "user_current", // Nanti diganti user login asli
-                  namaPenjual: "Saya Sendiri", // Sementara hardcode
-                  namaProduk: namaController.text,
-                  deskripsi: deskripsiController.text,
-                  harga: int.parse(hargaController.text),
-                  kategori:
-                      kategoriDipilih, // Backend akan generate gambar sesuai ini
-                );
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Produk berhasil dijual!")),
-                );
-              }
-            },
-            child: const Text("Jual Sekarang"),
-          ),
-        ],
-      ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text("Batal"),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (namaController.text.isNotEmpty &&
+                        hargaController.text.isNotEmpty) {
+                      // Simpan ke Firebase
+                      await _marketService.tambahProduk(
+                        penjualId:
+                            "user_current", // Nanti diganti user login asli
+                        namaPenjual: "Saya Sendiri", // Sementara hardcode
+                        namaProduk: namaController.text,
+                        deskripsi: deskripsiController.text,
+                        harga: int.parse(hargaController.text),
+                        kategori:
+                            kategoriDipilih, // Backend akan generate gambar sesuai ini
+                      );
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Produk berhasil dijual!"),
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text("Jual Sekarang"),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

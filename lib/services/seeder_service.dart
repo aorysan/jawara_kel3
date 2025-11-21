@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 class SeederService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   // Fungsi ini dipanggil sekali saja lewat tombol rahasia/tombol debug
   Future<void> seedDatabase() async {
-    print("Mulai seeding data...");
+    debugPrint("Mulai seeding data...");
 
     // 1. Buat Data Warga Dummy
     // Kita pakai batch write agar masuk semua atau gagal semua
@@ -78,6 +79,6 @@ class SeederService {
 
     // Commit (Eksekusi) upload data
     await batch.commit();
-    print("Seeding selesai! Database sudah terisi.");
+    debugPrint("Seeding selesai! Database sudah terisi.");
   }
 }
