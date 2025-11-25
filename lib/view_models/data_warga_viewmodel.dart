@@ -65,6 +65,18 @@ class DataWargaViewModel extends ChangeNotifier {
     );
   }
 
+  Future<void> mutasiKeluar({
+    required String id,
+    required String alasan,
+    required DateTime tanggalKeluar,
+  }) async {
+    await _wargaService.mutasiKeluar(
+      id: id,
+      alasan: alasan,
+      tanggalKeluar: tanggalKeluar,
+    );
+  }
+
   // Get unique RT values from warga list
   List<String> getUniqueRT(List<WargaModel> wargaList) {
     final rtSet = <String>{};

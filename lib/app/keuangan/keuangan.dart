@@ -16,6 +16,9 @@ class Keuangan extends StatefulWidget {
 }
 
 class _KeuanganState extends State<Keuangan> {
+  // State untuk filter periode
+  String _selectedPeriode = 'Semua';
+
   // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog)
   void _showInputBayarDialog() {
     final namaController = TextEditingController();
@@ -91,6 +94,95 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 
+  // FUNGSI 2: FILTER PERIODE (Dialog)
+  void _showFilterPeriodeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Filter Periode Transaksi"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Pilih periode yang ingin ditampilkan:',
+                style: TextStyle(fontSize: 14, color: AppTheme.textGrey),
+              ),
+              const SizedBox(height: 16),
+              _buildFilterOption('Semua'),
+              _buildFilterOption('Bulan Ini'),
+              _buildFilterOption('Tahun Ini'),
+              _buildFilterOption('Tahun Kemarin'),
+              _buildFilterOption('Tahun Lebih Lama'),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildFilterOption(String label) {
+    return ListTile(
+      title: Text(label),
+      leading: Icon(
+        _selectedPeriode == label
+            ? Icons.radio_button_checked
+            : Icons.radio_button_unchecked,
+        color: _selectedPeriode == label ? AppTheme.primaryBlue : Colors.grey,
+      ),
+      selected: _selectedPeriode == label,
+      onTap: () {
+        setState(() {
+          _selectedPeriode = label;
+        });
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Filter diterapkan: $label'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      },
+    );
+  }
+
+  // FUNGSI 3: FILTER DATA BERDASARKAN PERIODE
+  List<KeuanganModel> _filterByPeriode(List<KeuanganModel> allData) {
+    if (_selectedPeriode == 'Semua') return allData;
+
+    final now = DateTime.now();
+    final currentYear = now.year;
+    final lastYear = currentYear - 1;
+
+    return allData.where((item) {
+      final tanggal = item.tanggalBayar;
+
+      switch (_selectedPeriode) {
+        case 'Bulan Ini':
+          return tanggal.year == now.year && tanggal.month == now.month;
+
+        case 'Tahun Ini':
+          return tanggal.year == currentYear;
+
+        case 'Tahun Kemarin':
+          return tanggal.year == lastYear;
+
+        case 'Tahun Lebih Lama':
+          return tanggal.year < lastYear;
+
+        default:
+          return true;
+      }
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<KeuanganViewModel>(
@@ -106,13 +198,22 @@ class _KeuanganState extends State<Keuangan> {
               // Ambil Data
               final List<KeuanganModel> allData = snapshot.data ?? [];
 
+              // Filter berdasarkan periode terlebih dahulu
+              final List<KeuanganModel> filteredByPeriode = _filterByPeriode(
+                allData,
+              );
+
               // LOGIKA TAB menggunakan ViewModel
               final List<KeuanganModel> filteredList = viewModel
-                  .filterTransaksiList(allData);
+                  .filterTransaksiList(filteredByPeriode);
 
-              // HITUNG STATISTIK menggunakan ViewModel
-              int totalPemasukan = viewModel.calculateTotalPemasukan(allData);
-              int totalTunggakan = viewModel.calculateTotalTunggakan(allData);
+              // HITUNG STATISTIK menggunakan ViewModel (dari data yang sudah difilter periode)
+              int totalPemasukan = viewModel.calculateTotalPemasukan(
+                filteredByPeriode,
+              );
+              int totalTunggakan = viewModel.calculateTotalTunggakan(
+                filteredByPeriode,
+              );
 
               return SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
@@ -122,18 +223,26 @@ class _KeuanganState extends State<Keuangan> {
                     Row(
                       children: [
                         Expanded(
-                          child: AppTheme.buildStatCard(
-                            'Pemasukan',
-                            Formatters.formatRupiah(totalPemasukan),
-                            'Total Lunas',
+                          child: GestureDetector(
+                            onTap: _showFilterPeriodeDialog,
+                            child: AppTheme.buildStatCard(
+                              'Pemasukan',
+                              Formatters.formatRupiah(totalPemasukan),
+                              _selectedPeriode == 'Semua'
+                                  ? 'Total Lunas'
+                                  : _selectedPeriode,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: AppTheme.buildStatCard(
-                            'Pending',
-                            Formatters.formatRupiah(totalTunggakan),
-                            '${allData.where((i) => i.status == 'pending').length} antrian',
+                          child: GestureDetector(
+                            onTap: _showFilterPeriodeDialog,
+                            child: AppTheme.buildStatCard(
+                              'Pending',
+                              Formatters.formatRupiah(totalTunggakan),
+                              '${filteredByPeriode.where((i) => i.status == 'pending').length} antrian',
+                            ),
                           ),
                         ),
                       ],
@@ -167,9 +276,10 @@ class _KeuanganState extends State<Keuangan> {
                     // Tab Selector
                     Container(
                       decoration: BoxDecoration(
-                        color: AppTheme.cardWhite,
+                        color: AppTheme.backgroundColor,
                         borderRadius: BorderRadius.circular(14),
                       ),
+                      padding: const EdgeInsets.all(4),
                       child: Row(
                         children: [
                           _buildTabButton('Riwayat Transaksi', true, viewModel),
@@ -224,23 +334,27 @@ class _KeuanganState extends State<Keuangan> {
     KeuanganViewModel viewModel,
   ) {
     final bool isActive = viewModel.showTransaksi == isTransaksiTab;
+
+    // Warna berdasarkan jenis tab
+    final Color activeColor = isTransaksiTab
+        ? AppTheme
+              .primaryBlue // Biru untuk Riwayat Transaksi
+        : Colors.orange; // Orange untuk Perlu Verifikasi
+
     return Expanded(
       child: GestureDetector(
         onTap: () => viewModel.setShowTransaksi(isTransaksiTab),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: isActive ? AppTheme.cardWhite : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            border: isActive
-                ? Border.all(color: Colors.transparent, width: 2)
-                : null,
+            color: isActive ? activeColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppTheme.primaryBlue,
+              color: isActive ? Colors.white : AppTheme.textGrey,
               fontSize: 14,
               fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
             ),
