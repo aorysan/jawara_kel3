@@ -7,6 +7,7 @@ import '../riwayat/riwayat.dart';
 import 'detail_warga.dart';
 import 'edit_warga.dart';
 import 'tambah_warga.dart';
+import 'mutasi_keluar.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
 
@@ -46,12 +47,9 @@ class _DataWargaPageState extends State<DataWargaPage>
 
   void _navigateToMutasiKeluar() {
     setState(() => _isSpeedDialOpen = false);
-    // TODO: Navigate to Mutasi Keluar page
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Mutasi Keluar - Fitur akan segera hadir'),
-        backgroundColor: Colors.orange,
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const MutasiKeluarPage()),
     );
   }
 
@@ -648,13 +646,19 @@ class _DataWargaPageState extends State<DataWargaPage>
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.1),
+                          color:
+                              (data.status == 'aktif'
+                                      ? Colors.green
+                                      : Colors.red)
+                                  .withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
-                          "Aktif",
+                        child: Text(
+                          data.status == 'aktif' ? "Aktif" : "Tidak Aktif",
                           style: TextStyle(
-                            color: Colors.green,
+                            color: data.status == 'aktif'
+                                ? Colors.green
+                                : Colors.red,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),

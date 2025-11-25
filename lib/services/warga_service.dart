@@ -25,6 +25,7 @@ class WargaService {
         'rt': rt,
         'rw': rw,
         'foto_ktp_url': dummyFoto,
+        'status': 'aktif',
         'created_at': FieldValue.serverTimestamp(),
       });
     } catch (e) {
@@ -66,6 +67,24 @@ class WargaService {
       });
     } catch (e) {
       throw Exception('Gagal memperbarui data warga: $e');
+    }
+  }
+
+  // 4. MUTASI KELUAR: Ubah Status Warga Menjadi Tidak Aktif
+  Future<void> mutasiKeluar({
+    required String id,
+    required String alasan,
+    required DateTime tanggalKeluar,
+  }) async {
+    try {
+      await _wargaRef.doc(id).update({
+        'status': 'tidak aktif',
+        'alasan_keluar': alasan,
+        'tanggal_keluar': Timestamp.fromDate(tanggalKeluar),
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Gagal melakukan mutasi keluar: $e');
     }
   }
 }

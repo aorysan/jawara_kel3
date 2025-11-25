@@ -6,6 +6,7 @@ class WargaModel {
   final String rt;
   final String rw;
   final String fotoUrl; // Kita isi link dummy nanti
+  final String status; // aktif / tidak aktif
 
   WargaModel({
     required this.id,
@@ -15,6 +16,7 @@ class WargaModel {
     required this.rt,
     required this.rw,
     required this.fotoUrl,
+    this.status = 'aktif',
   });
 
   factory WargaModel.fromMap(Map<String, dynamic> data, String id) {
@@ -29,6 +31,7 @@ class WargaModel {
       fotoUrl:
           data['foto_ktp_url'] ??
           'https://ui-avatars.com/api/?name=${data['nama']}&background=random',
+      status: data['status'] ?? 'aktif',
     );
   }
 
@@ -40,6 +43,7 @@ class WargaModel {
       'rt': rt,
       'rw': rw,
       'foto_ktp_url': fotoUrl,
+      'status': status,
     };
   }
 }
