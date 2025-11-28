@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'services/auth_service.dart';
 import 'services/seeder_service.dart';
@@ -107,7 +109,7 @@ class _TestScreenState extends State<TestScreen> {
                         namaProduk: "Nasi Goreng Spesial",
                         deskripsi: "Pedas mantap pakai telur",
                         harga: 15000,
-                        kategori: "food", // Kategori food = gambar makanan
+                        kategori: "food", imageFile: File('assets/images/nasi goreng.jpeg'), // Kategori food = gambar makanan
                       );
                       updateStatus("Produk Makanan ditambahkan!");
                     },
@@ -129,7 +131,7 @@ class _TestScreenState extends State<TestScreen> {
                         deskripsi: "Bergaransi dingin kembali",
                         harga: 75000,
                         kategori:
-                            "technics", // Kategori technics = gambar teknis
+                            "technics", imageFile: File('assets/images/servisac.jpeg'), // Kategori technics = gambar teknis
                       );
                       updateStatus("Jasa Servis ditambahkan!");
                     },

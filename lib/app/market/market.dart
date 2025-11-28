@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
@@ -7,6 +10,9 @@ import '../riwayat/riwayat.dart';
 import '../../view_models/market_viewmodel.dart';
 import '../../models/marketplace_model.dart';
 import '../../utils/formatters.dart';
+import '../../services/vegetable_cleanliness_service.dart';
+import '../../models/vegetable_cleanliness_model.dart';
+import 'product_detail.dart';
 
 class Market extends StatefulWidget {
   const Market({super.key});
@@ -30,49 +36,436 @@ class _MarketState extends State<Market> {
     final hargaController = TextEditingController();
     final deskripsiController = TextEditingController();
     final viewModel = context.read<MarketViewModel>();
+    final ImagePicker picker = ImagePicker();
+    final VegetableCleanlinessService cleanlinessService =
+        VegetableCleanlinessService();
+    final scaffoldMessenger = ScaffoldMessenger.of(context); // Simpan reference
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
+        // Ganti nama context jadi dialogContext
         String kategoriDipilih = "Makanan";
+        File? selectedImage;
+        bool isCheckingCleanliness = false;
+        VegetableCleanlinessModel? cleanlinessResult;
+
+        // Catatan: autoCheckCleanliness harus memakai setState milik dialog (StatefulBuilder)
+        // agar indikator loading dan hasil deteksi ter-update di dalam dialog.
 
         return StatefulBuilder(
           builder: (context, setState) {
+            // Definisikan fungsi di dalam builder agar menggunakan setState dialog
+            Future<void> autoCheckCleanliness(File imageFile) async {
+              setState(() {
+                isCheckingCleanliness = true;
+              });
+
+              try {
+                final result = await cleanlinessService.predictCleanliness(
+                  imageFile,
+                );
+
+                setState(() {
+                  isCheckingCleanliness = false;
+                });
+
+                if (!dialogContext.mounted) return;
+
+                final bool? shouldContinue = await showModalBottomSheet<bool>(
+                  context: dialogContext,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.white,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
+                  ),
+                  builder: (dialogContext) {
+                    final bool isBersih = result.data?.isBersih() ?? false;
+                    final String status = result.data?.prediction ?? 'UNKNOWN';
+                    final double confidence = result.data?.confidence ?? 0.0;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        top: 16,
+                        bottom:
+                            MediaQuery.of(dialogContext).viewInsets.bottom + 16,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                isBersih ? Icons.check_circle : Icons.warning,
+                                color: isBersih ? Colors.green : Colors.red,
+                                size: 28,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                isBersih ? 'Sayuran Bersih' : 'Sayuran Kotor',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: isBersih ? Colors.green : Colors.red,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.file(
+                              imageFile,
+                              height: 140,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isBersih
+                                  ? Colors.green.shade50
+                                  : Colors.red.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isBersih ? Colors.green : Colors.red,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Status: ${status.toUpperCase()}'),
+                                Text(
+                                  'Confidence: ${(confidence * 100).toStringAsFixed(1)}%',
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  isBersih
+                                      ? '✓ Foto dapat digunakan untuk upload produk'
+                                      : '✗ Foto tidak dapat digunakan. Silakan upload foto sayuran yang bersih.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontStyle: FontStyle.italic,
+                                    color: isBersih
+                                        ? Colors.green.shade700
+                                        : Colors.red.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(false),
+                                  child: const Text('Ganti Foto'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: ElevatedButton(
+                                  onPressed: isBersih
+                                      ? () => Navigator.of(
+                                          dialogContext,
+                                        ).pop(true)
+                                      : null,
+                                  child: const Text('Lanjutkan'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+
+                if (shouldContinue == true) {
+                  setState(() {
+                    cleanlinessResult = result;
+                  });
+                } else {
+                  setState(() {
+                    selectedImage = null;
+                    cleanlinessResult = null;
+                  });
+                }
+              } catch (e) {
+                setState(() {
+                  isCheckingCleanliness = false;
+                });
+                if (!dialogContext.mounted) return;
+
+                await showModalBottomSheet<void>(
+                  context: dialogContext,
+                  backgroundColor: Colors.white,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
+                  ),
+                  builder: (ctx) => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Gagal Memeriksa Kebersihan',
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          e.toString(),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('Tutup'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+
+                setState(() {
+                  selectedImage = null;
+                });
+              }
+            }
+
             return AlertDialog(
               title: const Text("Jual Produk Baru"),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Tombol Pilih Kamera atau Galeri
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: isCheckingCleanliness
+                                ? null
+                                : () async {
+                                    final XFile? image = await picker.pickImage(
+                                      source: ImageSource.camera,
+                                      maxWidth: 800,
+                                      maxHeight: 800,
+                                      imageQuality: 85,
+                                    );
+                                    if (image != null) {
+                                      final imageFile = File(image.path);
+                                      setState(() {
+                                        selectedImage = imageFile;
+                                        cleanlinessResult = null;
+                                      });
+
+                                      // Langsung cek kebersihan otomatis
+                                      await autoCheckCleanliness(imageFile);
+                                    }
+                                  },
+                            icon: const Icon(Icons.camera_alt),
+                            label: const Text("Kamera"),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryBlue,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: isCheckingCleanliness
+                                ? null
+                                : () async {
+                                    final XFile? image = await picker.pickImage(
+                                      source: ImageSource.gallery,
+                                      maxWidth: 800,
+                                      maxHeight: 800,
+                                      imageQuality: 85,
+                                    );
+                                    if (image != null) {
+                                      final imageFile = File(image.path);
+                                      setState(() {
+                                        selectedImage = imageFile;
+                                        cleanlinessResult = null;
+                                      });
+
+                                      // Langsung cek kebersihan otomatis
+                                      await autoCheckCleanliness(imageFile);
+                                    }
+                                  },
+                            icon: const Icon(Icons.photo_library),
+                            label: const Text("Galeri"),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.accentBlue,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Image Preview Section
+                    Container(
+                      width: double.infinity,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        color: AppTheme.backgroundColor,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppTheme.accentBlue,
+                          width: 2,
+                        ),
+                      ),
+                      child: isCheckingCleanliness
+                          ? const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                CircularProgressIndicator(),
+                                SizedBox(height: 12),
+                                Text(
+                                  "Memeriksa kebersihan sayuran...",
+                                  style: TextStyle(
+                                    color: AppTheme.accentBlue,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : selectedImage == null
+                          ? const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.image_outlined,
+                                  size: 50,
+                                  color: AppTheme.accentBlue,
+                                ),
+                                SizedBox(height: 8),
+                                Text(
+                                  "Preview Foto *",
+                                  style: TextStyle(
+                                    color: AppTheme.accentBlue,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  "Pilih dari kamera atau galeri",
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                selectedImage!,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Cleanliness Check Result (jika sudah disetujui)
+                    if (cleanlinessResult != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.green, width: 2),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.check_circle, color: Colors.green),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "Sayuran Bersih ✓",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green,
+                                    ),
+                                  ),
+                                  Text(
+                                    "Confidence: ${((cleanlinessResult!.data?.confidence ?? 0.0) * 100).toStringAsFixed(1)}%",
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+
                     TextField(
                       controller: namaController,
-                      decoration: const InputDecoration(
+                      enabled: cleanlinessResult != null,
+                      decoration: InputDecoration(
                         labelText: "Nama Produk",
+                        enabled: cleanlinessResult != null,
                       ),
                     ),
                     TextField(
                       controller: hargaController,
+                      enabled: cleanlinessResult != null,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: "Harga (Rp)",
+                        enabled: cleanlinessResult != null,
                       ),
                     ),
                     TextField(
                       controller: deskripsiController,
-                      decoration: const InputDecoration(
+                      enabled: cleanlinessResult != null,
+                      decoration: InputDecoration(
                         labelText: "Deskripsi Singkat",
+                        enabled: cleanlinessResult != null,
                       ),
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
                       initialValue: kategoriDipilih,
-                      decoration: const InputDecoration(labelText: "Kategori"),
+                      decoration: InputDecoration(
+                        labelText: "Kategori",
+                        enabled: cleanlinessResult != null,
+                      ),
                       items: ["Makanan", "Minuman", "Jasa", "Kebutuhan"]
                           .map(
                             (e) => DropdownMenuItem(value: e, child: Text(e)),
                           )
                           .toList(),
-                      onChanged: (v) => setState(() => kategoriDipilih = v!),
+                      onChanged: cleanlinessResult != null
+                          ? (v) => setState(() => kategoriDipilih = v!)
+                          : null,
                     ),
                   ],
                 ),
@@ -83,26 +476,61 @@ class _MarketState extends State<Market> {
                   child: const Text("Batal"),
                 ),
                 ElevatedButton(
-                  onPressed: () async {
-                    if (namaController.text.isNotEmpty &&
-                        hargaController.text.isNotEmpty) {
-                      await viewModel.tambahProduk(
-                        penjualId: "user_current",
-                        namaPenjual: "Saya Sendiri",
-                        namaProduk: namaController.text,
-                        deskripsi: deskripsiController.text,
-                        harga: int.parse(hargaController.text),
-                        kategori: kategoriDipilih,
-                      );
-                      if (!context.mounted) return;
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Produk berhasil dijual!"),
-                        ),
-                      );
-                    }
-                  },
+                  onPressed: cleanlinessResult == null
+                      ? null
+                      : () async {
+                          // Validasi input dasar
+                          if (namaController.text.isEmpty ||
+                              hargaController.text.isEmpty) {
+                            scaffoldMessenger.showSnackBar(
+                              const SnackBar(
+                                content: Text("Nama dan harga wajib diisi!"),
+                                backgroundColor: Colors.orange,
+                              ),
+                            );
+                            return;
+                          }
+
+                          // Proses upload
+                          try {
+                            // Gunakan UID asli jika user sudah login
+                            // (Sesuaikan dengan implementasi autentikasi Anda)
+                            final penjualId =
+                                FirebaseAuth.instance.currentUser?.uid ??
+                                'anonymous';
+                            final namaPenjual =
+                                FirebaseAuth
+                                    .instance
+                                    .currentUser
+                                    ?.displayName ??
+                                'Saya Sendiri';
+                            await viewModel.tambahProduk(
+                              penjualId: penjualId,
+                              namaPenjual: namaPenjual,
+                              namaProduk: namaController.text,
+                              deskripsi: deskripsiController.text,
+                              harga: int.parse(hargaController.text),
+                              kategori: kategoriDipilih,
+                              imageFile: selectedImage!,
+                            );
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                            scaffoldMessenger.showSnackBar(
+                              const SnackBar(
+                                content: Text("Produk berhasil dijual!"),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            scaffoldMessenger.showSnackBar(
+                              SnackBar(
+                                content: Text("Gagal menambahkan produk: $e"),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        },
                   child: const Text("Jual Sekarang"),
                 ),
               ],
@@ -271,129 +699,139 @@ class _MarketState extends State<Market> {
     MarketplaceModel product,
     MarketViewModel viewModel,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            offset: Offset(2, 2),
-            blurRadius: 4,
-            spreadRadius: 0,
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ProductDetail(product: product),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Product Image (Dari URL Backend)
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: AppTheme.backgroundColor,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-              ),
-              // Menampilkan Gambar dari Internet
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(14),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.cardWhite,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A000000),
+              offset: Offset(2, 2),
+              blurRadius: 4,
+              spreadRadius: 0,
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Product Image (Dari URL Backend)
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: AppTheme.backgroundColor,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
                 ),
-                child: Image.network(
-                  product.fotoUrl,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return const Center(
-                      child: Icon(Icons.image, color: Colors.grey),
-                    );
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Center(
-                      child: Icon(Icons.broken_image, color: Colors.red),
-                    );
-                  },
+                // Menampilkan Gambar dari Internet
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(14),
+                  ),
+                  child: Image.network(
+                    product.fotoUrl,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return const Center(
+                        child: Icon(Icons.image, color: Colors.grey),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Center(
+                        child: Icon(Icons.broken_image, color: Colors.red),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
 
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Product Name
-                Text(
-                  product.namaProduk,
-                  style: const TextStyle(
-                    color: AppTheme.textBlack,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1, // Ubah jadi 1 baris biar rapi
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                // Price
-                Text(
-                  Formatters.formatRupiah(product.harga),
-                  style: const TextStyle(
-                    color: AppTheme.primaryBlue,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // Seller & Rating
-                Row(
-                  children: [
-                    const Icon(Icons.star, size: 12, color: Colors.amber),
-                    Text(
-                      " ${product.rating}",
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Product Name
+                  Text(
+                    product.namaProduk,
+                    style: const TextStyle(
+                      color: AppTheme.textBlack,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        "• ${product.namaPenjual}",
-                        style: const TextStyle(
-                          color: AppTheme.accentBlue,
-                          fontSize: 10,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                // Category Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
+                    maxLines: 1, // Ubah jadi 1 baris biar rapi
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.backgroundColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    product.kategori,
+                  const SizedBox(height: 4),
+                  // Price
+                  Text(
+                    Formatters.formatRupiah(product.harga),
                     style: const TextStyle(
                       color: AppTheme.primaryBlue,
-                      fontSize: 10,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  // Seller & Rating
+                  Row(
+                    children: [
+                      const Icon(Icons.star, size: 12, color: Colors.amber),
+                      Text(
+                        " ${product.rating}",
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          "• ${product.namaPenjual}",
+                          style: const TextStyle(
+                            color: AppTheme.accentBlue,
+                            fontSize: 10,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  // Category Badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.backgroundColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      product.kategori,
+                      style: const TextStyle(
+                        color: AppTheme.primaryBlue,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
