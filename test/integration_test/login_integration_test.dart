@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jawara_kel3/app/auth/login.dart'; // Sesuaikan path
+import 'package:jawara_kel3/view_models/login_viewmodel.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
 import './mock.dart'; // Kita butuh file mock agar Firebase tidak error saat tes UI
 
 void main() {
@@ -17,7 +19,12 @@ void main() {
     (WidgetTester tester) async {
       // 1. Load Halaman Login ke dalam Tester
       // Kita bungkus dengan MaterialApp karena LoginPage butuh Scaffold/Theme
-      await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => LoginViewModel(),
+          child: const MaterialApp(home: LoginPage()),
+        ),
+      );
 
       // 2. Cek apakah teks "Masuk ke Akun Anda" ada?
       expect(find.text('Masuk ke Akun Anda'), findsOneWidget);
