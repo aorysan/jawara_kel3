@@ -102,6 +102,7 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
     );
 
     if (confirm != true) return;
+    if (!mounted) return;
 
     setState(() => _isLoading = true);
 
