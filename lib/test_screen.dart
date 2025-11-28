@@ -109,7 +109,10 @@ class _TestScreenState extends State<TestScreen> {
                         namaProduk: "Nasi Goreng Spesial",
                         deskripsi: "Pedas mantap pakai telur",
                         harga: 15000,
-                        kategori: "food", imageFile: File('assets/images/nasi goreng.jpeg'), // Kategori food = gambar makanan
+                        kategori: "food",
+                        imageFile: File(
+                          'assets/images/nasi goreng.jpeg',
+                        ), // Kategori food = gambar makanan
                       );
                       updateStatus("Produk Makanan ditambahkan!");
                     },
@@ -130,8 +133,10 @@ class _TestScreenState extends State<TestScreen> {
                         namaProduk: "Servis AC Murah",
                         deskripsi: "Bergaransi dingin kembali",
                         harga: 75000,
-                        kategori:
-                            "technics", imageFile: File('assets/images/servisac.jpeg'), // Kategori technics = gambar teknis
+                        kategori: "technics",
+                        imageFile: File(
+                          'assets/images/servisac.jpeg',
+                        ), // Kategori technics = gambar teknis
                       );
                       updateStatus("Jasa Servis ditambahkan!");
                     },
