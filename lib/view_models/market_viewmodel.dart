@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'dart:io';
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import '../services/marketplace_service.dart';
 import '../models/marketplace_model.dart';
 
@@ -40,7 +40,7 @@ class MarketViewModel extends ChangeNotifier {
     required String kategori,
     required String penjualId,
     required String namaPenjual,
-    required File imageFile, // WAJIB
+    required io.File imageFile, // WAJIB
   }) async {
     await _marketService.tambahProduk(
       penjualId: penjualId,

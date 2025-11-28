@@ -49,13 +49,33 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      # Android signing: decode keystore and set gradle signing props
+      - name: Prepare Android signing (release)
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p android/keystore
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/keystore/release.keystore
+          {
+            echo "STORE_FILE=keystore/release.keystore"
+            echo "STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+
       - name: Build Android App Bundle
         run: flutter build appbundle --release
 
       - name: Build Android APK
         run: flutter build apk --release
 
+      # Build Web only if Firebase web is configured
       - name: Build Web release
+        if: ${{ vars.ENABLE_WEB_BUILD == 'true' }}
         run: flutter build web --release
 
       - name: Upload Android App Bundle
@@ -71,6 +91,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Web build
+        if: ${{ vars.ENABLE_WEB_BUILD == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: jawara-web

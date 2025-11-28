@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import '../../models/marketplace_model.dart';
 import '../../utils/formatters.dart';
 import '../../services/marketplace_service.dart';
@@ -295,22 +295,22 @@ class ProductDetail extends StatelessWidget {
     );
   }
 
-  void _showEditDialog(BuildContext context) {
+  Future<void> _showEditDialog(BuildContext context) async {
     final namaController = TextEditingController(text: product.namaProduk);
     final hargaController = TextEditingController(
       text: product.harga.toString(),
     );
     final deskripsiController = TextEditingController(text: product.deskripsi);
     String kategoriDipilih = product.kategori;
-    File? newImage;
+    io.File? newImage;
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final service = MarketplaceService();
 
-    showDialog(
+    await showDialog(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (stateContext, setState) {
             return AlertDialog(
               title: const Text('Edit Produk'),
               content: SingleChildScrollView(
@@ -369,7 +369,7 @@ class ProductDetail extends StatelessWidget {
                                 imageQuality: 85,
                               );
                               if (image != null) {
-                                setState(() => newImage = File(image.path));
+                                setState(() => newImage = io.File(image.path));
                               }
                             },
                             icon: const Icon(Icons.photo_library),
@@ -465,6 +465,10 @@ class ProductDetail extends StatelessWidget {
         );
       },
     );
+
+    namaController.dispose();
+    hargaController.dispose();
+    deskripsiController.dispose();
   }
 
   void _showDeleteConfirmation(BuildContext context) {

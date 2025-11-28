@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
-import 'dart:io';
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import '../models/marketplace_model.dart';
 import 'dart:math'; // Buat generate rating acak
 
@@ -19,11 +19,21 @@ class MarketplaceService {
     required String deskripsi,
     required int harga,
     required String kategori,
-    required File imageFile, // WAJIB: Gambar real dari user
+    io.File? imageFile, // WAJIB untuk alur pengguna
+    Uint8List?
+    imageBytes, // Alternatif: unggah dari data mentah (misal testing)
   }) async {
     try {
+      if (imageFile == null && imageBytes == null) {
+        throw ArgumentError('Image source (file/bytes) harus diberikan.');
+      }
+
       // Upload gambar ke Firebase Storage
-      final fotoUrl = await _uploadImageToStorage(imageFile, penjualId);
+      final fotoUrl = await _uploadImageToStorage(
+        penjualId: penjualId,
+        imageFile: imageFile,
+        imageBytes: imageBytes,
+      );
 
       // Trik: Rating awal acak biar kelihatan variatif (3.5 - 5.0)
       double randomRating = 3.5 + Random().nextDouble() * 1.5;
@@ -45,7 +55,11 @@ class MarketplaceService {
   }
 
   // Helper: Upload gambar ke Firebase Storage
-  Future<String> _uploadImageToStorage(File imageFile, String penjualId) async {
+  Future<String> _uploadImageToStorage({
+    required String penjualId,
+    io.File? imageFile,
+    Uint8List? imageBytes,
+  }) async {
     try {
       // Buat nama file unik
       String fileName =
@@ -59,30 +73,42 @@ class MarketplaceService {
           .child(penjualId)
           .child(fileName);
 
-      // Validasi file lokal sebelum upload
-      final exists = await imageFile.exists();
-      if (!exists) {
-        throw Exception(
-          'File lokal tidak ditemukan (path: ${imageFile.path}). Pastikan izin kamera/galeri diberikan.',
+      UploadTask uploadTask;
+      if (imageFile != null) {
+        // Validasi file lokal sebelum upload
+        final exists = await imageFile.exists();
+        if (!exists) {
+          throw Exception(
+            'File lokal tidak ditemukan (path: ${imageFile.path}). Pastikan izin kamera/galeri diberikan.',
+          );
+        }
+        final fileLength = await imageFile.length();
+        if (fileLength == 0) {
+          throw Exception(
+            'File kosong (size=0). Silakan pilih ulang foto yang valid.',
+          );
+        }
+
+        // Logging sebelum upload
+        // (Gunakan debugPrint untuk logging yang aman di production)
+        debugPrint(
+          '[Storage] Mulai upload: path=${ref.fullPath} size=$fileLength',
         );
-      }
-      final fileLength = await imageFile.length();
-      if (fileLength == 0) {
-        throw Exception(
-          'File kosong (size=0). Silakan pilih ulang foto yang valid.',
+
+        uploadTask = ref.putFile(
+          imageFile,
+          SettableMetadata(contentType: 'image/jpeg'),
+        );
+      } else {
+        // Upload dari bytes (misal: hasil load asset / hasil capture)
+        final bytes = imageBytes!;
+        debugPrint('[Storage] Mulai upload bytes: path=${ref.fullPath}');
+        uploadTask = ref.putData(
+          bytes,
+          SettableMetadata(contentType: 'image/jpeg'),
         );
       }
 
-      // Logging sebelum upload
-      // (Gunakan debugPrint untuk logging yang aman di production)
-      debugPrint(
-        '[Storage] Mulai upload: path=${ref.fullPath} size=$fileLength',
-      );
-
-      UploadTask uploadTask = ref.putFile(
-        imageFile,
-        SettableMetadata(contentType: 'image/jpeg'),
-      );
       TaskSnapshot snapshot = await uploadTask;
 
       if (snapshot.state != TaskState.success) {
@@ -153,7 +179,7 @@ class MarketplaceService {
     required String deskripsi,
     required int harga,
     required String kategori,
-    File? newImageFile, // Optional: jika user ganti foto
+    io.File? newImageFile, // Optional: jika user ganti foto
     required String penjualId,
   }) async {
     try {
@@ -166,7 +192,10 @@ class MarketplaceService {
 
       // Jika ada gambar baru, upload dan update foto_url
       if (newImageFile != null) {
-        final newFotoUrl = await _uploadImageToStorage(newImageFile, penjualId);
+        final newFotoUrl = await _uploadImageToStorage(
+          penjualId: penjualId,
+          imageFile: newImageFile,
+        );
         updateData['foto_url'] = newFotoUrl;
       }
 
