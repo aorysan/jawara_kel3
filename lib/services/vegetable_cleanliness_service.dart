@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../models/vegetable_cleanliness_model.dart';
@@ -13,7 +13,9 @@ class VegetableCleanlinessService {
   ///
   /// Returns [VegetableCleanlinessModel] yang berisi hasil prediksi
   /// Throws [Exception] jika terjadi error
-  Future<VegetableCleanlinessModel> predictCleanliness(File imageFile) async {
+  Future<VegetableCleanlinessModel> predictCleanliness(
+    io.File imageFile,
+  ) async {
     http.Response? response;
     try {
       final uri = Uri.parse('$_baseUrl/predict');
@@ -85,16 +87,12 @@ class VegetableCleanlinessService {
   /// [imageFile] - File gambar sayuran yang akan divalidasi
   ///
   /// Returns true jika sayuran bersih, false jika kotor
-  Future<bool> isSayuranBersih(File imageFile) async {
-    try {
-      final result = await predictCleanliness(imageFile);
-      final data = result.data;
-      if (data == null) {
-        throw Exception('Field data null in predictCleanliness result');
-      }
-      return data.isBersih();
-    } catch (e) {
-      rethrow;
+  Future<bool> isSayuranBersih(io.File imageFile) async {
+    final result = await predictCleanliness(imageFile);
+    final data = result.data;
+    if (data == null) {
+      throw Exception('Field data null in predictCleanliness result');
     }
+    return data.isBersih();
   }
 }

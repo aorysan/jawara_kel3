@@ -1,6 +1,7 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'services/auth_service.dart';
 import 'services/seeder_service.dart';
 import 'services/keuangan_service.dart';
@@ -18,11 +19,15 @@ class _TestScreenState extends State<TestScreen> {
   final SeederService _seeder = SeederService();
   final KeuanganService _keuangan = KeuanganService();
   final MarketplaceService _marketplace = MarketplaceService(); // SERVICE BARU
+  static const String _placeholderImageBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAuwB9Yx1+S8AAAAASUVORK5CYII=';
 
   String _status = "Siap.";
   void updateStatus(String text) => setState(() {
     _status = text;
   });
+
+  Uint8List _buildSampleImageBytes() => base64Decode(_placeholderImageBase64);
 
   @override
   Widget build(BuildContext context) {
@@ -103,18 +108,26 @@ class _TestScreenState extends State<TestScreen> {
                     ),
                     label: const Text("Jual Nasi Goreng"),
                     onPressed: () async {
-                      await _marketplace.tambahProduk(
-                        penjualId: "id_bu_siti",
-                        namaPenjual: "Bu Siti",
-                        namaProduk: "Nasi Goreng Spesial",
-                        deskripsi: "Pedas mantap pakai telur",
-                        harga: 15000,
-                        kategori: "food",
-                        imageFile: File(
-                          'assets/images/nasi goreng.jpeg',
-                        ), // Kategori food = gambar makanan
-                      );
-                      updateStatus("Produk Makanan ditambahkan!");
+                      if (kIsWeb) {
+                        updateStatus(
+                          "Upload dummy image belum didukung di Web. Gunakan perangkat mobile/emulator.",
+                        );
+                        return;
+                      }
+                      try {
+                        await _marketplace.tambahProduk(
+                          penjualId: "id_bu_siti",
+                          namaPenjual: "Bu Siti",
+                          namaProduk: "Nasi Goreng Spesial",
+                          deskripsi: "Pedas mantap pakai telur",
+                          harga: 15000,
+                          kategori: "food",
+                          imageBytes: _buildSampleImageBytes(),
+                        );
+                        updateStatus("Produk Makanan ditambahkan!");
+                      } catch (e) {
+                        updateStatus("Gagal menambah produk makanan: $e");
+                      }
                     },
                   ),
                 ),
@@ -127,18 +140,26 @@ class _TestScreenState extends State<TestScreen> {
                     ),
                     label: const Text("Jual Jasa Servis"),
                     onPressed: () async {
-                      await _marketplace.tambahProduk(
-                        penjualId: "id_pak_budi",
-                        namaPenjual: "Pak Budi",
-                        namaProduk: "Servis AC Murah",
-                        deskripsi: "Bergaransi dingin kembali",
-                        harga: 75000,
-                        kategori: "technics",
-                        imageFile: File(
-                          'assets/images/servisac.jpeg',
-                        ), // Kategori technics = gambar teknis
-                      );
-                      updateStatus("Jasa Servis ditambahkan!");
+                      if (kIsWeb) {
+                        updateStatus(
+                          "Upload dummy image belum didukung di Web. Gunakan perangkat mobile/emulator.",
+                        );
+                        return;
+                      }
+                      try {
+                        await _marketplace.tambahProduk(
+                          penjualId: "id_pak_budi",
+                          namaPenjual: "Pak Budi",
+                          namaProduk: "Servis AC Murah",
+                          deskripsi: "Bergaransi dingin kembali",
+                          harga: 75000,
+                          kategori: "technics",
+                          imageBytes: _buildSampleImageBytes(),
+                        );
+                        updateStatus("Jasa Servis ditambahkan!");
+                      } catch (e) {
+                        updateStatus("Gagal menambah jasa servis: $e");
+                      }
                     },
                   ),
                 ),

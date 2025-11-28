@@ -7,9 +7,9 @@ import 'package:provider/provider.dart';
 import './mock.dart'; // Kita butuh file mock agar Firebase tidak error saat tes UI
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   // Setup Mock Firebase (Pura-pura ada Firebase)
   setupFirebaseAuthMocks();
-
   setUpAll(() async {
     await Firebase.initializeApp();
   });

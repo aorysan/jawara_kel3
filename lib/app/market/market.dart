@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'dart:io';
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
@@ -46,7 +46,7 @@ class _MarketState extends State<Market> {
       builder: (dialogContext) {
         // Ganti nama context jadi dialogContext
         String kategoriDipilih = "Makanan";
-        File? selectedImage;
+        io.File? selectedImage;
         bool isCheckingCleanliness = false;
         VegetableCleanlinessModel? cleanlinessResult;
 
@@ -54,9 +54,9 @@ class _MarketState extends State<Market> {
         // agar indikator loading dan hasil deteksi ter-update di dalam dialog.
 
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (stateContext, setState) {
             // Definisikan fungsi di dalam builder agar menggunakan setState dialog
-            Future<void> autoCheckCleanliness(File imageFile) async {
+            Future<void> autoCheckCleanliness(io.File imageFile) async {
               setState(() {
                 isCheckingCleanliness = true;
               });
@@ -81,7 +81,7 @@ class _MarketState extends State<Market> {
                       top: Radius.circular(16),
                     ),
                   ),
-                  builder: (dialogContext) {
+                  builder: (sheetContext) {
                     final bool isBersih = result.data?.isBersih() ?? false;
                     final String status = result.data?.prediction ?? 'UNKNOWN';
                     final double confidence = result.data?.confidence ?? 0.0;
@@ -91,7 +91,7 @@ class _MarketState extends State<Market> {
                         right: 16,
                         top: 16,
                         bottom:
-                            MediaQuery.of(dialogContext).viewInsets.bottom + 16,
+                            MediaQuery.of(sheetContext).viewInsets.bottom + 16,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -272,7 +272,7 @@ class _MarketState extends State<Market> {
                                       imageQuality: 85,
                                     );
                                     if (image != null) {
-                                      final imageFile = File(image.path);
+                                      final imageFile = io.File(image.path);
                                       setState(() {
                                         selectedImage = imageFile;
                                         cleanlinessResult = null;
@@ -303,7 +303,7 @@ class _MarketState extends State<Market> {
                                       imageQuality: 85,
                                     );
                                     if (image != null) {
-                                      final imageFile = File(image.path);
+                                      final imageFile = io.File(image.path);
                                       setState(() {
                                         selectedImage = imageFile;
                                         cleanlinessResult = null;
@@ -429,35 +429,29 @@ class _MarketState extends State<Market> {
                     TextField(
                       controller: namaController,
                       enabled: cleanlinessResult != null,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         labelText: "Nama Produk",
-                        enabled: cleanlinessResult != null,
                       ),
                     ),
                     TextField(
                       controller: hargaController,
                       enabled: cleanlinessResult != null,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         labelText: "Harga (Rp)",
-                        enabled: cleanlinessResult != null,
                       ),
                     ),
                     TextField(
                       controller: deskripsiController,
                       enabled: cleanlinessResult != null,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         labelText: "Deskripsi Singkat",
-                        enabled: cleanlinessResult != null,
                       ),
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
                       initialValue: kategoriDipilih,
-                      decoration: InputDecoration(
-                        labelText: "Kategori",
-                        enabled: cleanlinessResult != null,
-                      ),
+                      decoration: const InputDecoration(labelText: "Kategori"),
                       items: ["Makanan", "Minuman", "Jasa", "Kebutuhan"]
                           .map(
                             (e) => DropdownMenuItem(value: e, child: Text(e)),
@@ -513,8 +507,8 @@ class _MarketState extends State<Market> {
                               kategori: kategoriDipilih,
                               imageFile: selectedImage!,
                             );
-                            if (!context.mounted) return;
-                            Navigator.pop(context);
+                            if (!dialogContext.mounted) return;
+                            Navigator.pop(dialogContext);
                             scaffoldMessenger.showSnackBar(
                               const SnackBar(
                                 content: Text("Produk berhasil dijual!"),
