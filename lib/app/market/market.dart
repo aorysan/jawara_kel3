@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:io' if (dart.library.html) 'dart:html' as io;
+import 'dart:async'; // For debounce
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
@@ -23,11 +24,23 @@ class Market extends StatefulWidget {
 
 class _MarketState extends State<Market> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
+  String _searchQuery = '';
 
   @override
   void dispose() {
     _searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      setState(() {
+        _searchQuery = query;
+      });
+    });
   }
 
   // FUNGSI TAMBAH PRODUK (Dialog)
@@ -552,7 +565,7 @@ class _MarketState extends State<Market> {
               final List<MarketplaceModel> allProduk = snapshot.data ?? [];
               final filteredProduk = viewModel.filterProdukList(
                 allProduk,
-                _searchController.text,
+                _searchQuery, // Use debounced query
               );
 
               return SingleChildScrollView(
@@ -562,7 +575,7 @@ class _MarketState extends State<Market> {
                   children: [
                     TextField(
                       controller: _searchController,
-                      onChanged: (v) => setState(() {}),
+                      onChanged: _onSearchChanged, // Use debounce callback
                       decoration: InputDecoration(
                         hintText: 'Cari produk...',
                         hintStyle: const TextStyle(color: AppTheme.accentBlue),
