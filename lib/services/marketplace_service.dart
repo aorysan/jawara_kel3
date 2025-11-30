@@ -162,17 +162,19 @@ class MarketplaceService {
   }
 
   // 2. READ: Ambil Katalog Produk
-  Stream<List<MarketplaceModel>> getProdukList() {
-    return _produkRef.orderBy('created_at', descending: true).snapshots().map((
-      snapshot,
-    ) {
-      return snapshot.docs.map((doc) {
-        return MarketplaceModel.fromMap(
-          doc.data() as Map<String, dynamic>,
-          doc.id,
-        );
-      }).toList();
-    });
+  Stream<List<MarketplaceModel>> getProdukList({int limit = 50}) {
+    return _produkRef
+        .orderBy('created_at', descending: true)
+        .limit(limit) // Batasi jumlah produk yang diambil
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs.map((doc) {
+            return MarketplaceModel.fromMap(
+              doc.data() as Map<String, dynamic>,
+              doc.id,
+            );
+          }).toList();
+        });
   }
 
   // 3. UPDATE: Edit Produk (tanpa ganti gambar atau dengan ganti gambar)

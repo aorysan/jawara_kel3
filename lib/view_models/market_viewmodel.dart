@@ -4,7 +4,10 @@ import '../services/marketplace_service.dart';
 import '../models/marketplace_model.dart';
 
 class MarketViewModel extends ChangeNotifier {
-  final MarketplaceService _marketService = MarketplaceService();
+  final MarketplaceService _marketService;
+
+  MarketViewModel({MarketplaceService? marketService})
+    : _marketService = marketService ?? MarketplaceService();
 
   int _currentIndex = 3;
   int get currentIndex => _currentIndex;
