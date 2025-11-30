@@ -1,15 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import '../models/marketplace_model.dart';
 import 'dart:math'; // Buat generate rating acak
+import 'cloudinary_service.dart';
+import '../utils/cloudinary_config.dart';
 
 class MarketplaceService {
   final CollectionReference _produkRef = FirebaseFirestore.instance.collection(
     'marketplace_produk',
   );
-  final FirebaseStorage _storage = FirebaseStorage.instance;
+  final CloudinaryService _cloudinary = CloudinaryService();
 
   // 1. CREATE: Tambah Produk Jualan (WAJIB dengan gambar real)
   Future<void> tambahProduk({
@@ -28,8 +29,8 @@ class MarketplaceService {
         throw ArgumentError('Image source (file/bytes) harus diberikan.');
       }
 
-      // Upload gambar ke Firebase Storage
-      final fotoUrl = await _uploadImageToStorage(
+      // Upload gambar ke Cloudinary
+      final fotoUrl = await _uploadImageToCloudinary(
         penjualId: penjualId,
         imageFile: imageFile,
         imageBytes: imageBytes,
@@ -54,109 +55,20 @@ class MarketplaceService {
     }
   }
 
-  // Helper: Upload gambar ke Firebase Storage
-  Future<String> _uploadImageToStorage({
+  // Helper: Upload gambar ke Cloudinary
+  Future<String> _uploadImageToCloudinary({
     required String penjualId,
     io.File? imageFile,
     Uint8List? imageBytes,
   }) async {
     try {
-      // Buat nama file unik
-      String fileName =
-          '${penjualId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-
-      // Reference ke storage
-      // Gunakan struktur folder per penjual agar rapih & mudah dihapus massal jika perlu
-      Reference ref = _storage
-          .ref()
-          .child('marketplace_products')
-          .child(penjualId)
-          .child(fileName);
-
-      UploadTask uploadTask;
-      if (imageFile != null) {
-        // Validasi file lokal sebelum upload
-        final exists = await imageFile.exists();
-        if (!exists) {
-          throw Exception(
-            'File lokal tidak ditemukan (path: ${imageFile.path}). Pastikan izin kamera/galeri diberikan.',
-          );
-        }
-        final fileLength = await imageFile.length();
-        if (fileLength == 0) {
-          throw Exception(
-            'File kosong (size=0). Silakan pilih ulang foto yang valid.',
-          );
-        }
-
-        // Logging sebelum upload
-        // (Gunakan debugPrint untuk logging yang aman di production)
-        debugPrint(
-          '[Storage] Mulai upload: path=${ref.fullPath} size=$fileLength',
-        );
-
-        uploadTask = ref.putFile(
-          imageFile,
-          SettableMetadata(contentType: 'image/jpeg'),
-        );
-      } else {
-        // Upload dari bytes (misal: hasil load asset / hasil capture)
-        final bytes = imageBytes!;
-        debugPrint('[Storage] Mulai upload bytes: path=${ref.fullPath}');
-        uploadTask = ref.putData(
-          bytes,
-          SettableMetadata(contentType: 'image/jpeg'),
-        );
-      }
-
-      TaskSnapshot snapshot = await uploadTask;
-
-      if (snapshot.state != TaskState.success) {
-        throw Exception('Upload gagal (state=${snapshot.state}).');
-      }
-
-      // Retry ambil URL jika object-not-found (eventual consistency / delay)
-      final Reference completedRef = snapshot.ref;
-      String? downloadUrl;
-      int delayMs = 200;
-      for (int attempt = 1; attempt <= 5; attempt++) {
-        try {
-          downloadUrl = await completedRef.getDownloadURL();
-          break;
-        } catch (e) {
-          if (e is FirebaseException && e.code == 'object-not-found') {
-            debugPrint(
-              '[Storage] Percobaan $attempt getDownloadURL gagal (object-not-found). Retry...',
-            );
-            await Future.delayed(Duration(milliseconds: delayMs));
-            delayMs *= 2;
-            continue;
-          } else {
-            rethrow;
-          }
-        }
-      }
-      if (downloadUrl == null) {
-        throw Exception('Tidak bisa mendapatkan URL setelah retry.');
-      }
-      debugPrint('[Storage] Upload sukses URL=$downloadUrl');
-      return downloadUrl;
+      final imageUrl = await _cloudinary.uploadImage(
+        penjualId: penjualId,
+        imageFile: imageFile,
+        imageBytes: imageBytes,
+      );
+      return imageUrl;
     } catch (e) {
-      if (e is FirebaseException) {
-        // Tangani beberapa kode error umum dengan pesan yang lebih jelas
-        switch (e.code) {
-          case 'object-not-found':
-            throw Exception(
-              'Gambar tidak tersimpan. Periksa aturan Firebase Storage atau koneksi internet. (${e.code})',
-            );
-          case 'unauthorized':
-            throw Exception(
-              'Tidak diizinkan mengunggah. Cek Firebase Storage rules. (${e.code})',
-            );
-          case 'cancelled':
-            throw Exception('Upload dibatalkan. (${e.code})');
-        }
-      }
       throw Exception('Gagal upload gambar: $e');
     }
   }
@@ -197,7 +109,7 @@ class MarketplaceService {
 
       // Jika ada gambar baru, upload dan update foto_url
       if (newImageFile != null) {
-        final newFotoUrl = await _uploadImageToStorage(
+        final newFotoUrl = await _uploadImageToCloudinary(
           penjualId: penjualId,
           imageFile: newImageFile,
         );
@@ -210,8 +122,63 @@ class MarketplaceService {
     }
   }
 
-  // 4. DELETE: Hapus Produk
-  Future<void> hapusProduk(String id) async {
-    await _produkRef.doc(id).delete();
+  // 4. DELETE: Hapus Produk (dengan opsi delete image dari Cloudinary)
+  Future<void> hapusProduk(String id, {String? imageUrl}) async {
+    try {
+      // Jika ada imageUrl dan strategy = backend, coba delete dari Cloudinary
+      if (imageUrl != null &&
+          imageUrl.isNotEmpty &&
+          CloudinaryConfig.deleteStrategy == 'backend') {
+        debugPrint(
+          '[Marketplace] Attempting to delete image from Cloudinary: $imageUrl',
+        );
+
+        final deleteSuccess = await _cloudinary.deleteImage(
+          imageUrl: imageUrl,
+          backendApiUrl: CloudinaryConfig.backendDeleteApiUrl,
+        );
+
+        if (deleteSuccess) {
+          debugPrint('[Marketplace] Image delete request sent successfully');
+        } else {
+          debugPrint(
+            '[Marketplace] Image delete failed or not configured. Image will remain in Cloudinary.',
+          );
+        }
+      } else {
+        debugPrint(
+          '[Marketplace] Soft delete mode. Image remains in Cloudinary.\n'
+          'Strategy: ${CloudinaryConfig.deleteStrategy}\n'
+          'Manual cleanup: https://console.cloudinary.com/console/media_library',
+        );
+      }
+
+      // Hapus dokumen dari Firestore
+      await _produkRef.doc(id).delete();
+      debugPrint('[Marketplace] Product deleted from Firestore: $id');
+    } catch (e) {
+      debugPrint('[Marketplace] Delete error: $e');
+      throw Exception('Gagal hapus produk: $e');
+    }
+  }
+
+  // Helper: Hapus produk dengan auto-fetch imageUrl dari Firestore
+  Future<void> hapusProdukWithAutoCleanup(String id) async {
+    try {
+      // Ambil data produk dulu untuk mendapatkan imageUrl
+      final doc = await _produkRef.doc(id).get();
+
+      if (!doc.exists) {
+        throw Exception('Produk tidak ditemukan');
+      }
+
+      final data = doc.data() as Map<String, dynamic>;
+      final imageUrl = data['foto_url'] as String?;
+
+      // Hapus produk dengan imageUrl
+      await hapusProduk(id, imageUrl: imageUrl);
+    } catch (e) {
+      throw Exception('Gagal hapus produk: $e');
+    }
   }
 }
