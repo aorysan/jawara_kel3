@@ -171,8 +171,15 @@ jobs:
           firebase projects:list --project jawara-kel3-1e193 --non-interactive || echo "Warning: listing projects requires FIREBASE_TOKEN for some org setups"
       
       - name: Deploy Storage Rules
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          firebase deploy --only storage --project jawara-kel3-1e193 --non-interactive
+          if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "FIREBASE_TOKEN is not set. Please add it as a repository secret."
+            echo "Generate with: firebase login:ci (run locally)"
+            exit 1
+          fi
+          firebase deploy --only storage --project jawara-kel3-1e193 --non-interactive --token "$FIREBASE_TOKEN"
 
       - name: Distribute Android build to testers
         uses: wzieba/Firebase-Distribution-Github-Action@v1.7.0
