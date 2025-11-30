@@ -1,4 +1,5 @@
 name: Flutter CI & Deploy
+# Builds Android APK/AAB and deploys to Firebase
 
 on:
   push:
