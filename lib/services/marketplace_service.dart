@@ -116,17 +116,20 @@ class MarketplaceService {
       }
 
       // Retry ambil URL jika object-not-found (eventual consistency / delay)
+      final Reference completedRef = snapshot.ref;
       String? downloadUrl;
-      for (int attempt = 1; attempt <= 3; attempt++) {
+      int delayMs = 200;
+      for (int attempt = 1; attempt <= 5; attempt++) {
         try {
-          downloadUrl = await ref.getDownloadURL();
+          downloadUrl = await completedRef.getDownloadURL();
           break;
         } catch (e) {
           if (e is FirebaseException && e.code == 'object-not-found') {
             debugPrint(
               '[Storage] Percobaan $attempt getDownloadURL gagal (object-not-found). Retry...',
             );
-            await Future.delayed(const Duration(milliseconds: 300));
+            await Future.delayed(Duration(milliseconds: delayMs));
+            delayMs *= 2;
             continue;
           } else {
             rethrow;
