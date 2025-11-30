@@ -116,7 +116,8 @@ jobs:
     name: Deploy to Firebase
     needs: build
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    # Run deploy on push to main, and when manually triggered
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     
     steps:
       - name: Checkout repository
@@ -144,7 +145,14 @@ jobs:
           channelId: live
           projectId: jawara-kel3-1e193-479811
       
-      - name: Deploy Storage Rules
+      - name: Verify Firebase CLI auth
         run: |
           npm install -g firebase-tools
+          firebase --version
+          # Quick auth check against the target project
+          firebase projects:list --project jawara-kel3-1e193-479811 --non-interactive
+      
+      - name: Deploy Storage Rules
+        run: |
+          # firebase-tools already installed above
           firebase deploy --only storage --project jawara-kel3-1e193-479811 --non-interactive
