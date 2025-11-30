@@ -115,7 +115,7 @@ jobs:
     name: Deploy to Firebase
     needs: build
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     
     steps:
       - name: Checkout repository
@@ -147,14 +147,3 @@ jobs:
         run: |
           npm install -g firebase-tools
           firebase deploy --only storage --project jawara-kel3-1e193-479811 --non-interactive
-
-  deploy-info:
-    name: Skip deploy (missing secret)
-    needs: build
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.FIREBASE_SERVICE_ACCOUNT == '' }}
-    steps:
-      - name: Inform missing secret
-        run: |
-          echo "Skipping Firebase deploy: FIREBASE_SERVICE_ACCOUNT secret is not set."
-          echo "Ask a repo admin to add this secret with service account JSON."
