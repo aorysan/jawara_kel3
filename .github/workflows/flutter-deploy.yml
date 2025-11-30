@@ -143,16 +143,16 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
-          projectId: jawara-kel3-1e193-479811
+          projectId: jawara-kel3-1e193
       
       - name: Verify Firebase CLI auth
         run: |
           npm install -g firebase-tools
           firebase --version
           # Quick auth check against the target project
-          firebase projects:list --project jawara-kel3-1e193-479811 --non-interactive
+          firebase projects:list --project jawara-kel3-1e193 --non-interactive
       
       - name: Deploy Storage Rules
         run: |
           # firebase-tools already installed above
-          firebase deploy --only storage --project jawara-kel3-1e193-479811 --non-interactive
+          firebase deploy --only storage --project jawara-kel3-1e193 --non-interactive
