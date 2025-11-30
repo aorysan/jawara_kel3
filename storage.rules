@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules untuk Jawara Marketplace
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Marketplace product images
+    match /marketplace_products/{penjualId}/{imageId} {
+      // Allow read untuk semua user (public catalog)
+      allow read: if true;
+      
+      // Allow write hanya jika user sudah login dan upload ke folder sendiri
+      allow write: if request.auth != null 
+                   && request.auth.uid == penjualId
+                   && request.resource.size < 5 * 1024 * 1024 // Max 5MB
+                   && request.resource.contentType.matches('image/.*');
+      
+      // Allow delete hanya oleh pemilik
+      allow delete: if request.auth != null 
+                    && request.auth.uid == penjualId;
+    }
+    
+    // Default: deny all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
