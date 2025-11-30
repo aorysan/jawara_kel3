@@ -14,7 +14,6 @@ void main() {
       expect(fakeFirestore, isNotNull);
     });
 
-    // TODO: Implement full tests after refactoring MarketplaceService to support DI
     // - Test tambahProduk with image upload
     // - Test getProdukList with ordering
     // - Test updateProduk

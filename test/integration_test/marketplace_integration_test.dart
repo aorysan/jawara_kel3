@@ -1,7 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart' as integration_test;
-import 'package:jawara_kel3/main.dart' as app;
 import 'package:firebase_core/firebase_core.dart';
 import '../integration_test/mock.dart';
 
