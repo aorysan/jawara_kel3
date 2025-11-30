@@ -473,7 +473,6 @@ class _MarketState extends State<Market> {
                   onPressed: cleanlinessResult == null
                       ? null
                       : () async {
-                          // Validasi input dasar
                           if (namaController.text.isEmpty ||
                               hargaController.text.isEmpty) {
                             scaffoldMessenger.showSnackBar(
@@ -485,19 +484,23 @@ class _MarketState extends State<Market> {
                             return;
                           }
 
-                          // Proses upload
+                          final user = FirebaseAuth.instance.currentUser;
+                          if (user == null) {
+                            scaffoldMessenger.showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  "Anda harus login sebelum menjual produk.",
+                                ),
+                                backgroundColor: Colors.orange,
+                              ),
+                            );
+                            return;
+                          }
+
                           try {
-                            // Gunakan UID asli jika user sudah login
-                            // (Sesuaikan dengan implementasi autentikasi Anda)
-                            final penjualId =
-                                FirebaseAuth.instance.currentUser?.uid ??
-                                'anonymous';
+                            final penjualId = user.uid;
                             final namaPenjual =
-                                FirebaseAuth
-                                    .instance
-                                    .currentUser
-                                    ?.displayName ??
-                                'Saya Sendiri';
+                                user.displayName ?? 'Saya Sendiri';
                             await viewModel.tambahProduk(
                               penjualId: penjualId,
                               namaPenjual: namaPenjual,
