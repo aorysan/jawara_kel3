@@ -1,5 +1,5 @@
 name: Flutter CI & Deploy
-# Builds Android APK/AAB and deploys to Firebase
+# Optimized CI/CD for Flutter: fast PR checks, gated release builds, artifact reuse, Firebase deploy
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 concurrency:
@@ -38,6 +39,15 @@ jobs:
           channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
 
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -52,7 +62,7 @@ jobs:
 
       # Android signing: decode keystore and set gradle signing props
       - name: Prepare Android signing (release)
-        if: ${{ github.event_name != 'pull_request' }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -69,44 +79,36 @@ jobs:
           } > android/key.properties
 
       - name: Build Android App Bundle
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: flutter build appbundle --release
 
       - name: Build Android APK
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: flutter build apk --release
 
-      - name: Deploy Android to Firebase App Distribution
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        continue-on-error: true
-        uses: wzieba/Firebase-Distribution-Github-Action@v1.7.0
-        with:
-          appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
-          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          groups: testers
-          file: build/app/outputs/flutter-apk/app-release.apk
-          releaseNotes: |
-            Build: ${{ github.sha }}
-            Branch: ${{ github.ref_name }}
-            Commit: ${{ github.event.head_commit.message }}
+      # App Distribution moved to deploy job for consistency
 
       # Build Web only if Firebase web is configured
       - name: Build Web release
-        if: ${{ vars.ENABLE_WEB_BUILD == 'true' }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_WEB_BUILD == 'true' }}
         run: flutter build web --release
 
       - name: Upload Android App Bundle
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@v4
         with:
           name: jawara-appbundle
           path: build/app/outputs/bundle/release/app-release.aab
 
       - name: Upload Android APK
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@v4
         with:
           name: jawara-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Web build
-        if: ${{ vars.ENABLE_WEB_BUILD == 'true' }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_WEB_BUILD == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: jawara-web
@@ -116,7 +118,7 @@ jobs:
     name: Deploy to Firebase
     needs: build
     runs-on: ubuntu-latest
-    # Run deploy on push to main, and when manually triggered
+    environment: production
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
     
     steps:
@@ -128,7 +130,24 @@ jobs:
 
       - name: Set GOOGLE_APPLICATION_CREDENTIALS
         run: echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/firebase-service-account.json" >> $GITHUB_ENV
+
+      - name: Setup Node & Firebase CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install firebase-tools
+        run: npm install -g firebase-tools@latest
       
+      - name: Download Android artifacts (APK & AAB)
+        uses: actions/download-artifact@v4
+        with:
+          name: jawara-apk
+          path: dist/apk
+      - name: Download AAB artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: jawara-appbundle
+          path: dist/aab
       - name: Download Web build artifact
         if: ${{ vars.ENABLE_WEB_BUILD == 'true' }}
         uses: actions/download-artifact@v4
@@ -147,12 +166,27 @@ jobs:
       
       - name: Verify Firebase CLI auth
         run: |
-          npm install -g firebase-tools
           firebase --version
-          # Quick auth check against the target project
-          firebase projects:list --project jawara-kel3-1e193 --non-interactive
+          # Use service account credentials (ADC) - list target project
+          firebase projects:list --project jawara-kel3-1e193 --non-interactive || echo "Warning: listing projects requires FIREBASE_TOKEN for some org setups"
       
       - name: Deploy Storage Rules
         run: |
-          # firebase-tools already installed above
           firebase deploy --only storage --project jawara-kel3-1e193 --non-interactive
+
+      - name: Distribute Android build to testers
+        uses: wzieba/Firebase-Distribution-Github-Action@v1.7.0
+        with:
+          appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          groups: testers
+          file: dist/apk/app-release.apk
+          releaseNotes: |
+            Build: ${{ github.sha }}
+            Branch: ${{ github.ref_name }}
+            Commit: ${{ github.event.head_commit.message }}
+            Workflow: ${{ github.workflow }}
+
+      - name: Summary
+        run: |
+          echo "Deployment completed for commit ${{ github.sha }}"
