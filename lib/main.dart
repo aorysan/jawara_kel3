@@ -10,6 +10,8 @@ import 'view_models/data_warga_viewmodel.dart';
 import 'view_models/keuangan_viewmodel.dart';
 import 'view_models/market_viewmodel.dart';
 import 'view_models/riwayat_viewmodel.dart';
+import 'services/cloudinary_service.dart';
+import 'utils/cloudinary_config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +21,13 @@ void main() async {
   HttpOverrides.global = MyHttpOverrides();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Initialize Cloudinary
+  CloudinaryService().initialize(
+    cloudName: CloudinaryConfig.cloudName,
+    apiKey: CloudinaryConfig.apiKey,
+  );
+
   runApp(const MyApp());
 }
 
