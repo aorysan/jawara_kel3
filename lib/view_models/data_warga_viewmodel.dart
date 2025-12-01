@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../services/warga_service.dart';
 import '../models/warga_model.dart';
 
 class DataWargaViewModel extends ChangeNotifier {
   final WargaService _wargaService = WargaService();
+  final FirebaseAuth _auth = FirebaseAuth.instance;
 
   int _currentIndex = 1;
   int get currentIndex => _currentIndex;
@@ -29,11 +31,34 @@ class DataWargaViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Stream<List<WargaModel>> get wargaList => _wargaService.getWargaList();
+  Stream<List<WargaModel>> get wargaList {
+    final userEmail = _auth.currentUser?.email;
+
+    return _wargaService.getWargaList().map((allWarga) {
+      if (userEmail == null) return allWarga;
+
+      try {
+        final myData = allWarga.firstWhere(
+          (w) => w.email.toLowerCase() == userEmail.toLowerCase(),
+          orElse: () => throw Exception("User not found"),
+        );
+
+        final myNoKK = myData.noKK;
+
+        if (myNoKK.isEmpty) return [myData];
+
+        return allWarga.where((w) => w.noKK == myNoKK).toList();
+      } catch (e) {
+        return allWarga;
+      }
+    });
+  }
 
   Future<void> tambahWarga({
     required String nama,
     required String nik,
+    required String noKK,
+    required String email,
     required String alamat,
     required String rt,
     required String rw,
@@ -41,6 +66,8 @@ class DataWargaViewModel extends ChangeNotifier {
     await _wargaService.tambahWarga(
       nama: nama,
       nik: nik,
+      noKK: noKK,
+      email: email,
       alamat: alamat,
       rt: rt,
       rw: rw,
@@ -77,28 +104,20 @@ class DataWargaViewModel extends ChangeNotifier {
     );
   }
 
-  // Get unique RT values from warga list
   List<String> getUniqueRT(List<WargaModel> wargaList) {
     final rtSet = <String>{};
     for (var warga in wargaList) {
-      if (warga.rt.isNotEmpty) {
-        rtSet.add(warga.rt);
-      }
+      if (warga.rt.isNotEmpty) rtSet.add(warga.rt);
     }
-    final rtList = rtSet.toList()..sort();
-    return rtList;
+    return rtSet.toList()..sort();
   }
 
-  // Get unique RW values from warga list
   List<String> getUniqueRW(List<WargaModel> wargaList) {
     final rwSet = <String>{};
     for (var warga in wargaList) {
-      if (warga.rw.isNotEmpty) {
-        rwSet.add(warga.rw);
-      }
+      if (warga.rw.isNotEmpty) rwSet.add(warga.rw);
     }
-    final rwList = rwSet.toList()..sort();
-    return rwList;
+    return rwSet.toList()..sort();
   }
 
   List<WargaModel> filterWargaList(
@@ -122,7 +141,6 @@ class DataWargaViewModel extends ChangeNotifier {
       }).toList();
     }
 
-    // Filter berdasarkan pencarian
     if (searchQuery.isNotEmpty) {
       filtered = filtered
           .where(

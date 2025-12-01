@@ -6,21 +6,23 @@ class WargaService {
     'warga_data',
   );
 
-  // 1. CREATE: Tambah Warga Baru (Manual tanpa OCR)
   Future<void> tambahWarga({
     required String nama,
     required String nik,
+    required String noKK,
+    required String email,
     required String alamat,
     required String rt,
     required String rw,
   }) async {
     try {
-      // Generate URL gambar dummy (karena Storage mati)
       String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
 
       await _wargaRef.add({
         'nama': nama,
         'nik': nik,
+        'no_kk': noKK,
+        'email': email,
         'alamat': alamat,
         'rt': rt,
         'rw': rw,
@@ -33,17 +35,14 @@ class WargaService {
     }
   }
 
-  // 2. READ: Ambil semua data warga (Realtime Stream)
-  // Dipakai temanmu untuk menampilkan List di layar
   Stream<List<WargaModel>> getWargaList() {
-    return _wargaRef.orderBy('nama').snapshots().map((snapshot) {
+    return _wargaRef.orderBy('created_at', descending: true).snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
         return WargaModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
       }).toList();
     });
   }
 
-  // 3. UPDATE: Edit Data Warga
   Future<void> updateWarga({
     required String id,
     required String nama,
@@ -53,7 +52,6 @@ class WargaService {
     required String rw,
   }) async {
     try {
-      // Generate URL gambar dummy baru
       String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
 
       await _wargaRef.doc(id).update({
@@ -70,7 +68,6 @@ class WargaService {
     }
   }
 
-  // 4. MUTASI KELUAR: Ubah Status Warga Menjadi Tidak Aktif
   Future<void> mutasiKeluar({
     required String id,
     required String alasan,

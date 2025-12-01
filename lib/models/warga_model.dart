@@ -2,16 +2,20 @@ class WargaModel {
   final String id;
   final String nama;
   final String nik;
+  final String noKK; 
+  final String email;
   final String alamat;
   final String rt;
   final String rw;
-  final String fotoUrl; // Kita isi link dummy nanti
-  final String status; // aktif / tidak aktif
+  final String fotoUrl;
+  final String status;
 
   WargaModel({
     required this.id,
     required this.nama,
     required this.nik,
+    required this.noKK,
+    required this.email,
     required this.alamat,
     required this.rt,
     required this.rw,
@@ -24,10 +28,11 @@ class WargaModel {
       id: id,
       nama: data['nama'] ?? '',
       nik: data['nik'] ?? '',
+      noKK: data['no_kk'] ?? '', 
+      email: data['email'] ?? '',
       alamat: data['alamat'] ?? '',
       rt: data['rt'] ?? '',
       rw: data['rw'] ?? '',
-      // Jika tidak ada foto, pakai avatar generator berdasarkan nama
       fotoUrl:
           data['foto_ktp_url'] ??
           'https://ui-avatars.com/api/?name=${data['nama']}&background=random',
@@ -39,6 +44,8 @@ class WargaModel {
     return {
       'nama': nama,
       'nik': nik,
+      'no_kk': noKK,
+      'email': email,
       'alamat': alamat,
       'rt': rt,
       'rw': rw,

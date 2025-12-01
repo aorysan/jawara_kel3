@@ -13,6 +13,8 @@ class TambahWargaPage extends StatefulWidget {
 class _TambahWargaPageState extends State<TambahWargaPage> {
   final TextEditingController _namaController = TextEditingController();
   final TextEditingController _nikController = TextEditingController();
+  final TextEditingController _noKKController = TextEditingController(); // BARU
+  final TextEditingController _emailController = TextEditingController(); // BARU
   final TextEditingController _alamatController = TextEditingController();
   final TextEditingController _rtController = TextEditingController();
   final TextEditingController _rwController = TextEditingController();
@@ -24,6 +26,8 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
   void dispose() {
     _namaController.dispose();
     _nikController.dispose();
+    _noKKController.dispose();
+    _emailController.dispose();
     _alamatController.dispose();
     _rtController.dispose();
     _rwController.dispose();
@@ -31,9 +35,7 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
   }
 
   Future<void> _simpanData() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
@@ -42,34 +44,24 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
       await viewModel.tambahWarga(
         nama: _namaController.text,
         nik: _nikController.text,
+        noKK: _noKKController.text,
+        email: _emailController.text,
         alamat: _alamatController.text,
         rt: _rtController.text,
         rw: _rwController.text,
       );
 
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Data warga berhasil ditambahkan!'),
-          backgroundColor: Colors.green,
-        ),
+        const SnackBar(content: Text('Data berhasil disimpan ke Database!'), backgroundColor: Colors.green),
       );
-
       Navigator.pop(context);
     } catch (e) {
-      if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal menambahkan data: $e'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text('Gagal: $e'), backgroundColor: Colors.red),
       );
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -88,307 +80,62 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
         child: Form(
           key: _formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Avatar Placeholder
-              Center(
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundColor: Colors.grey[200],
-                  child: const Icon(
-                    Icons.person_add,
-                    size: 50,
-                    color: AppTheme.accentBlue,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Card dengan Form Fields
+              _buildField(_namaController, 'Nama Lengkap', Icons.person),
+              const SizedBox(height: 16),
+              _buildField(_nikController, 'NIK', Icons.badge, isNumber: true),
+              const SizedBox(height: 16),
+              
               Container(
-                padding: const EdgeInsets.all(16),
-                decoration: AppTheme.cardDecoration(),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Informasi Warga',
-                      style: AppTheme.statTitle(
-                        AppTheme.primaryBlue,
-                      ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
-                    ),
+                    const Text("Data Keluarga & Login", style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    _buildField(_noKKController, 'No. KK (Wajib sama sekeluarga)', Icons.family_restroom, isNumber: true),
                     const SizedBox(height: 16),
-
-                    // Nama Lengkap
-                    TextFormField(
-                      controller: _namaController,
-                      decoration: InputDecoration(
-                        labelText: 'Nama Lengkap',
-                        prefixIcon: const Icon(
-                          Icons.person,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Nama tidak boleh kosong';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // NIK
-                    TextFormField(
-                      controller: _nikController,
-                      decoration: InputDecoration(
-                        labelText: 'NIK',
-                        prefixIcon: const Icon(
-                          Icons.badge,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'NIK tidak boleh kosong';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Alamat
-                    TextFormField(
-                      controller: _alamatController,
-                      decoration: InputDecoration(
-                        labelText: 'Alamat',
-                        prefixIcon: const Icon(
-                          Icons.home,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Alamat tidak boleh kosong';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // RT dan RW
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _rtController,
-                            decoration: InputDecoration(
-                              labelText: 'RT',
-                              prefixIcon: const Icon(
-                                Icons.location_on,
-                                color: AppTheme.accentBlue,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.primaryBlue,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                            keyboardType: TextInputType.number,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'RT tidak boleh kosong';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _rwController,
-                            decoration: InputDecoration(
-                              labelText: 'RW',
-                              prefixIcon: const Icon(
-                                Icons.location_city,
-                                color: AppTheme.accentBlue,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.primaryBlue,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                            keyboardType: TextInputType.number,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'RW tidak boleh kosong';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Keluarga
-                    TextFormField(
-                      decoration: InputDecoration(
-                        labelText: 'Keluarga',
-                        prefixIcon: const Icon(
-                          Icons.family_restroom,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Jenis Kelamin
-                    DropdownButtonFormField<String>(
-                      decoration: InputDecoration(
-                        labelText: 'Jenis Kelamin',
-                        prefixIcon: const Icon(
-                          Icons.wc,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'Laki-laki',
-                          child: Text('Laki-laki'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Perempuan',
-                          child: Text('Perempuan'),
-                        ),
-                      ],
-                      onChanged: (value) {},
-                    ),
+                    _buildField(_emailController, 'Email (Untuk Login)', Icons.email),
                   ],
                 ),
               ),
+              
+              const SizedBox(height: 16),
+              _buildField(_alamatController, 'Alamat', Icons.home),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: _buildField(_rtController, 'RT', Icons.map, isNumber: true)),
+                  const SizedBox(width: 16),
+                  Expanded(child: _buildField(_rwController, 'RW', Icons.map, isNumber: true)),
+                ],
+              ),
               const SizedBox(height: 24),
-
-              // Tombol Simpan
+              
               SizedBox(
+                width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _simpanData,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryBlue,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 2,
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          'Simpan Data',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Tombol Batal
-              SizedBox(
-                height: 50,
-                child: OutlinedButton(
-                  onPressed: _isLoading ? null : () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.primaryBlue,
-                    side: const BorderSide(
-                      color: AppTheme.primaryBlue,
-                      width: 2,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Batal',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryBlue),
+                  child: _isLoading 
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text('SIMPAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildField(TextEditingController ctrl, String label, IconData icon, {bool isNumber = false}) {
+    return TextFormField(
+      controller: ctrl,
+      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+      decoration: AppTheme.textFieldDecoration(labelText: label, prefixIcon: Icon(icon, color: AppTheme.accentBlue)),
+      validator: (v) => v!.isEmpty ? 'Wajib diisi' : null,
     );
   }
 }
