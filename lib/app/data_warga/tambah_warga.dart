@@ -14,7 +14,8 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
   final TextEditingController _namaController = TextEditingController();
   final TextEditingController _nikController = TextEditingController();
   final TextEditingController _noKKController = TextEditingController(); // BARU
-  final TextEditingController _emailController = TextEditingController(); // BARU
+  final TextEditingController _emailController =
+      TextEditingController(); // BARU
   final TextEditingController _alamatController = TextEditingController();
   final TextEditingController _rtController = TextEditingController();
   final TextEditingController _rwController = TextEditingController();
@@ -53,7 +54,10 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Data berhasil disimpan ke Database!'), backgroundColor: Colors.green),
+        const SnackBar(
+          content: Text('Data berhasil disimpan ke Database!'),
+          backgroundColor: Colors.green,
+        ),
       );
       Navigator.pop(context);
     } catch (e) {
@@ -85,42 +89,82 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
               const SizedBox(height: 16),
               _buildField(_nikController, 'NIK', Icons.badge, isNumber: true),
               const SizedBox(height: 16),
-              
+
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Column(
                   children: [
-                    const Text("Data Keluarga & Login", style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
+                    const Text(
+                      "Data Keluarga & Login",
+                      style: TextStyle(
+                        color: Colors.orange,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 10),
-                    _buildField(_noKKController, 'No. KK (Wajib sama sekeluarga)', Icons.family_restroom, isNumber: true),
+                    _buildField(
+                      _noKKController,
+                      'No. KK (Wajib sama sekeluarga)',
+                      Icons.family_restroom,
+                      isNumber: true,
+                    ),
                     const SizedBox(height: 16),
-                    _buildField(_emailController, 'Email (Untuk Login)', Icons.email),
+                    _buildField(
+                      _emailController,
+                      'Email (Untuk Login)',
+                      Icons.email,
+                    ),
                   ],
                 ),
               ),
-              
+
               const SizedBox(height: 16),
               _buildField(_alamatController, 'Alamat', Icons.home),
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Expanded(child: _buildField(_rtController, 'RT', Icons.map, isNumber: true)),
+                  Expanded(
+                    child: _buildField(
+                      _rtController,
+                      'RT',
+                      Icons.map,
+                      isNumber: true,
+                    ),
+                  ),
                   const SizedBox(width: 16),
-                  Expanded(child: _buildField(_rwController, 'RW', Icons.map, isNumber: true)),
+                  Expanded(
+                    child: _buildField(
+                      _rwController,
+                      'RW',
+                      Icons.map,
+                      isNumber: true,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
-              
+
               SizedBox(
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _simpanData,
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryBlue),
-                  child: _isLoading 
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('SIMPAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryBlue,
+                  ),
+                  child: _isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          'SIMPAN',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -130,11 +174,19 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
     );
   }
 
-  Widget _buildField(TextEditingController ctrl, String label, IconData icon, {bool isNumber = false}) {
+  Widget _buildField(
+    TextEditingController ctrl,
+    String label,
+    IconData icon, {
+    bool isNumber = false,
+  }) {
     return TextFormField(
       controller: ctrl,
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      decoration: AppTheme.textFieldDecoration(labelText: label, prefixIcon: Icon(icon, color: AppTheme.accentBlue)),
+      decoration: AppTheme.textFieldDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: AppTheme.accentBlue),
+      ),
       validator: (v) => v!.isEmpty ? 'Wajib diisi' : null,
     );
   }

@@ -2,7 +2,7 @@ class WargaModel {
   final String id;
   final String nama;
   final String nik;
-  final String noKK; 
+  final String noKK;
   final String email;
   final String alamat;
   final String rt;
@@ -28,7 +28,7 @@ class WargaModel {
       id: id,
       nama: data['nama'] ?? '',
       nik: data['nik'] ?? '',
-      noKK: data['no_kk'] ?? '', 
+      noKK: data['no_kk'] ?? '',
       email: data['email'] ?? '',
       alamat: data['alamat'] ?? '',
       rt: data['rt'] ?? '',
