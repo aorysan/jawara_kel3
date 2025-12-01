@@ -18,6 +18,7 @@ class Keuangan extends StatefulWidget {
 class _KeuanganState extends State<Keuangan> {
   // State untuk filter periode
   String _selectedPeriode = 'Semua';
+  bool _isSpeedDialOpen = false;
 
   // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog)
   void _showInputBayarDialog() {
@@ -249,30 +250,6 @@ class _KeuanganState extends State<Keuangan> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Tombol Input Manual
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        icon: const Icon(Icons.add, color: Colors.white),
-                        onPressed: _showInputBayarDialog, // Panggil Dialog
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryBlue,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        label: const Text(
-                          'Input Pembayaran Manual',
-                          style: TextStyle(
-                            color: AppTheme.backgroundColor,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
                     // Tab Selector
                     Container(
                       decoration: BoxDecoration(
@@ -304,6 +281,17 @@ class _KeuanganState extends State<Keuangan> {
                 ),
               );
             },
+          ),
+
+          // FAB untuk Input Pembayaran
+          floatingActionButton: FloatingActionButton(
+            heroTag: 'keuangan_fab',
+            onPressed: () {
+              setState(() => _isSpeedDialOpen = false);
+              _showInputBayarDialog();
+            },
+            backgroundColor: AppTheme.primaryBlue,
+            child: const Icon(Icons.add, color: Colors.white),
           ),
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
