@@ -126,13 +126,16 @@ class DataWargaViewModel extends ChangeNotifier {
   ) {
     List<WargaModel> filtered = wargaList;
 
+    // Filter berdasarkan kategori
     if (_selectedFilter != 'Semua') {
       filtered = filtered.where((w) {
         if (_selectedFilter.startsWith('RT ')) {
-          return w.rt == _selectedFilter.replaceFirst('RT ', '');
+          final rtValue = _selectedFilter.replaceFirst('RT ', '');
+          return w.rt == rtValue;
         }
         if (_selectedFilter.startsWith('RW ')) {
-          return w.rw == _selectedFilter.replaceFirst('RW ', '');
+          final rwValue = _selectedFilter.replaceFirst('RW ', '');
+          return w.rw == rwValue;
         }
         return true;
       }).toList();

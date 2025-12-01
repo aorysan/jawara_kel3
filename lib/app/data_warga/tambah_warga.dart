@@ -69,7 +69,12 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(title: const Text('Tambah Warga'), backgroundColor: AppTheme.primaryBlue, foregroundColor: Colors.white),
+      appBar: AppBar(
+        title: const Text('Tambah Data Warga'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(

@@ -1,0 +1,194 @@
+name: Flutter CI & Deploy
+# Optimized CI/CD for Flutter: fast PR checks, gated release builds, artifact reuse, Firebase deploy
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  FLUTTER_CHANNEL: "stable"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Install Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --set-exit-if-changed .
+
+      - name: Analyze code
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      # Android signing: decode keystore and set gradle signing props
+      - name: Prepare Android signing (release)
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p android/keystore
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/keystore/release.keystore
+          {
+            echo "STORE_FILE=keystore/release.keystore"
+            echo "STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Build Android App Bundle
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: flutter build appbundle --release
+
+      - name: Build Android APK
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: flutter build apk --release
+
+      # App Distribution moved to deploy job for consistency
+
+      # Build Web only if Firebase web is configured
+      - name: Build Web release
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_WEB_BUILD == 'true' }}
+        run: flutter build web --release
+
+      - name: Upload Android App Bundle
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jawara-appbundle
+          path: build/app/outputs/bundle/release/app-release.aab
+
+      - name: Upload Android APK
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jawara-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Web build
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_WEB_BUILD == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jawara-web
+          path: build/web
+
+  deploy:
+    name: Deploy to Firebase
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Write Firebase service account key
+        run: echo "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" > $HOME/firebase-service-account.json
+
+      - name: Set GOOGLE_APPLICATION_CREDENTIALS
+        run: echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/firebase-service-account.json" >> $GITHUB_ENV
+
+      - name: Setup Node & Firebase CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install firebase-tools
+        run: npm install -g firebase-tools@latest
+
+      - name: Download Android artifacts (APK & AAB)
+        uses: actions/download-artifact@v4
+        with:
+          name: jawara-apk
+          path: dist/apk
+      - name: Download AAB artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: jawara-appbundle
+          path: dist/aab
+      - name: Download Web build artifact
+        if: ${{ vars.ENABLE_WEB_BUILD == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: jawara-web
+          path: build/web
+
+      - name: Deploy to Firebase Hosting
+        if: ${{ vars.ENABLE_WEB_BUILD == 'true' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: jawara-kel3-1e193
+
+      - name: Verify Firebase CLI auth
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          firebase --version
+          # Use service account credentials (ADC) - list target project
+          firebase projects:list --project jawara-kel3-1e193 --non-interactive || echo "Warning: listing projects requires FIREBASE_TOKEN for some org setups"
+
+      # Storage rules deployment removed - migrated to Cloudinary
+      # See CLOUDINARY_SETUP.md for configuration details
+
+      - name: Distribute Android build to testers
+        uses: wzieba/Firebase-Distribution-Github-Action@v1.7.0
+        with:
+          appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          # Try using FIREBASE_TOKEN instead of service account if permission issue
+          token: ${{ secrets.FIREBASE_TOKEN }}
+          groups: testers
+          file: dist/apk/app-release.apk
+          releaseNotes: |
+            Build: ${{ github.sha }}
+            Branch: ${{ github.ref_name }}
+            Commit: ${{ github.event.head_commit.message }}
+            Workflow: ${{ github.workflow }}
+
+      - name: Summary
+        run: |
+          echo "Deployment completed for commit ${{ github.sha }}"

@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
+import '../riwayat/riwayat.dart';
+import '../../auth_gate.dart';
+import '../../view_models/dashboard_viewmodel.dart';
+import '../../utils/formatters.dart';
+import '../../models/dashboard_model.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -12,174 +18,349 @@ class Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<Dashboard> {
-  int _currentIndex = 0;
+  // Fungsi Logout
+  void _handleLogout(DashboardViewModel viewModel) async {
+    await viewModel.logout();
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (context) => const AuthGate()),
+        (route) => false,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(100),
-        child: Container(
-          color: AppTheme.primaryBlue,
-          child: SafeArea(
-            bottom: false,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(15),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [Text('Dashboard', style: AppTheme.titleMedium)],
-                  ),
+    return Consumer<DashboardViewModel>(
+      builder: (context, viewModel, child) {
+        return Scaffold(
+          backgroundColor: AppTheme.backgroundColor,
+
+          // APP BAR CUSTOM
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(100),
+            child: Container(
+              color: AppTheme.primaryBlue,
+              child: SafeArea(
+                bottom: false,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Dashboard', style: AppTheme.titleLarge),
+                        ],
+                      ),
+                    ),
+                    // Avatar dengan Menu Logout
+                    GestureDetector(
+                      onTap: () {
+                        // Tampilkan dialog logout
+                        showDialog(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: const Text("Logout"),
+                            content: const Text("Yakin ingin keluar akun?"),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(c),
+                                child: const Text("Batal"),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(c);
+                                  _handleLogout(viewModel);
+                                },
+                                child: const Text(
+                                  "Keluar",
+                                  style: TextStyle(color: Colors.red),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(15),
+                        child: AppTheme.buildCircleAvatar(
+                          icon: Icons.person,
+                          size: AppTheme.iconSizeSmall,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  child: AppTheme.buildCircleAvatar(
-                    icon: Icons.person,
-                    size: AppTheme.iconSizeSmall,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTheme.paddingHorizontal,
-          vertical: AppTheme.paddingVertical,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Stat cards - responsive using Wrap
-            Wrap(
-              spacing: AppTheme.spacingMedium,
-              runSpacing: AppTheme.spacingMedium,
-              alignment: WrapAlignment.center,
-              children: [
-                AppTheme.buildStatCard(title: 'Warga', value: '180'),
-                AppTheme.buildStatCard(
-                  title: 'Iuran (Bulan ini)',
-                  value: 'Rp 4.9jt',
+
+          // BODY DENGAN STREAM BUILDER
+          body: StreamBuilder<DashboardModel>(
+            stream: viewModel.dashboardStats,
+            builder: (context, snapshot) {
+              // Gunakan data default jika loading/error
+              final DashboardModel data =
+                  snapshot.data ?? DashboardModel.empty();
+              final bool isLoading =
+                  snapshot.connectionState == ConnectionState.waiting;
+
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.paddingHorizontal,
+                  vertical: AppTheme.paddingVertical,
                 ),
-                AppTheme.buildStatCard(title: 'Produk', value: '45'),
-                AppTheme.buildStatCard(title: 'Tunggakan', value: '12'),
-              ],
-            ),
-            const SizedBox(height: AppTheme.paddingVertical),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // LOADING INDICATOR (Kecil di atas jika sedang sync)
+                    if (isLoading) const LinearProgressIndicator(minHeight: 2),
 
-            // Chart placeholder
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: AppTheme.cardDecoration(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Tren Pembayaran Iuran',
-                    style: AppTheme.statTitle(
-                      AppTheme.primaryBlue,
-                    ).copyWith(fontSize: 16),
-                  ),
-                  const SizedBox(height: AppTheme.spacingMedium),
-                  Container(
-                    height: 200,
-                    width: double.infinity,
-                    color: const Color(0xFFF6F6F8),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'Chart placeholder',
-                      style: AppTheme.statTitle(AppTheme.accentBlue),
+                    const SizedBox(height: 10),
+
+                    // ROW 1: STAT CARDS
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Warga',
+                            '${data.totalWarga}',
+                            'Total warga terdata',
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Iuran Masuk',
+                            Formatters.formatCompactRupiah(data.totalPemasukan),
+                            'Total Lunas',
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppTheme.paddingVertical),
+                    const SizedBox(height: AppTheme.spacingMedium),
 
-            // Status Pembayaran
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: AppTheme.cardDecoration(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Status Pembayaran Warga',
-                    style: AppTheme.statTitle(
-                      AppTheme.primaryBlue,
-                    ).copyWith(fontSize: 16),
-                  ),
-                  const SizedBox(height: AppTheme.spacingMedium),
-                  const Text('Aktif Bayar: 145', style: AppTheme.bodyText),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Belum Bayar: 23',
-                    style: AppTheme.statTitle(AppTheme.accentBlue),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text('Terlambat: 12', style: AppTheme.bodyText),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppTheme.paddingVertical),
+                    // ROW 2: STAT CARDS
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Produk',
+                            '${data.totalProduk}',
+                            'Marketplace',
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: AppTheme.buildStatCard(
+                            'Pending',
+                            Formatters.formatCompactRupiah(data.totalTunggakan),
+                            '${data.wargaNunggak} Transaksi',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTheme.paddingVertical),
 
-            // Alerts & Info
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.backgroundColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Peringatan & Info',
-                    style: AppTheme.statTitle(
-                      AppTheme.primaryBlue,
-                    ).copyWith(fontSize: 16),
-                  ),
-                  const SizedBox(height: AppTheme.spacingMedium),
-                  const Text(
-                    '12 warga memiliki tunggakan iuran',
-                    style: TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(height: AppTheme.spacingSmall),
-                  const Text(
-                    '5 produk baru ditambahkan di marketplace',
-                    style: TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(height: AppTheme.spacingSmall),
-                  Text(
-                    'Terakhir diperbarui: Hari ini',
-                    style: AppTheme.statTitle(AppTheme.accentBlue),
-                  ),
-                ],
-              ),
+                    // CHART PLACEHOLDER (Kita biarkan statis tapi angkanya dinamis)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: AppTheme.cardDecoration(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Statistik Keuangan',
+                            style: AppTheme.statTitle(
+                              AppTheme.primaryBlue,
+                            ).copyWith(fontSize: 16),
+                          ),
+                          const SizedBox(height: AppTheme.spacingMedium),
+                          Container(
+                            height: 150,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF6F6F8),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.bar_chart,
+                                  size: 40,
+                                  color: AppTheme.accentBlue,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Realisasi Pemasukan: ${(data.totalPemasukan / (data.totalPemasukan + data.totalTunggakan + 1) * 100).toStringAsFixed(1)}%',
+                                  style: const TextStyle(
+                                    color: AppTheme.textGrey,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const Text(
+                                  "(Grafik Placeholder)",
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.paddingVertical),
+
+                    // STATUS PEMBAYARAN (Dinamis)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: AppTheme.cardDecoration(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Status Transaksi Iuran',
+                            style: AppTheme.statTitle(
+                              AppTheme.primaryBlue,
+                            ).copyWith(fontSize: 16),
+                          ),
+                          const SizedBox(height: AppTheme.spacingMedium),
+                          _buildStatusRow(
+                            'Lunas / Terverifikasi',
+                            '${data.wargaAktif}',
+                            Colors.green,
+                            viewModel,
+                          ),
+                          const SizedBox(height: 8),
+                          _buildStatusRow(
+                            'Pending / Menunggu',
+                            '${data.wargaNunggak}',
+                            Colors.orange,
+                            viewModel,
+                          ),
+                          const SizedBox(height: 8),
+                          _buildStatusRow(
+                            'Ditolak / Gagal',
+                            '0',
+                            Colors.red,
+                            viewModel,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.paddingVertical),
+
+                    // ALERTS & INFO
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: AppTheme.cardDecoration(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ringkasan Cepat',
+                            style: AppTheme.statTitle(
+                              AppTheme.primaryBlue,
+                            ).copyWith(fontSize: 16),
+                          ),
+                          const SizedBox(height: AppTheme.spacingMedium),
+                          if (data.wargaNunggak > 0)
+                            _buildAlertItem(
+                              Icons.warning_amber,
+                              '${data.wargaNunggak} pembayaran menunggu verifikasi admin.',
+                              Colors.orange,
+                              viewModel,
+                            )
+                          else
+                            _buildAlertItem(
+                              Icons.check_circle_outline,
+                              'Semua pembayaran telah diverifikasi.',
+                              Colors.green,
+                              viewModel,
+                            ),
+
+                          const SizedBox(height: 8),
+                          _buildAlertItem(
+                            Icons.shopping_bag_outlined,
+                            '${data.totalProduk} produk aktif di marketplace.',
+                            AppTheme.primaryBlue,
+                            viewModel,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+              );
+            },
+          ),
+
+          bottomNavigationBar: AppTheme.buildBottomNavigationBar(
+            context: context,
+            currentIndex: viewModel.currentIndex,
+            onTap: (index) => AppTheme.handleDashboardNavigation(
+              context: context,
+              index: index,
+              setIndex: (i) => viewModel.setCurrentIndex(i),
+              getPage: (i) => i == 1
+                  ? const DataWargaPage()
+                  : i == 2
+                  ? const Keuangan()
+                  : i == 3
+                  ? const Market()
+                  : const Riwayat(),
             ),
-            const SizedBox(height: 32),
-          ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStatusRow(
+    String label,
+    String count,
+    Color color,
+    DashboardViewModel viewModel,
+  ) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: AppTheme.bodyText),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            count,
+            style: TextStyle(color: color, fontWeight: FontWeight.bold),
+          ),
         ),
-      ),
-      bottomNavigationBar: AppTheme.buildBottomNavigationBar(
-        context: context,
-        currentIndex: _currentIndex,
-        onTap: (index) => AppTheme.handleDashboardNavigation(
-          context: context,
-          index: index,
-          setIndex: (i) => setState(() => _currentIndex = i),
-          getPage: (i) => i == 1
-              ? const DataWargaPage()
-              : i == 2
-              ? const Keuangan()
-              : const Market(),
-        ),
-      ),
+      ],
+    );
+  }
+
+  Widget _buildAlertItem(
+    IconData icon,
+    String text,
+    Color color,
+    DashboardViewModel viewModel,
+  ) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+      ],
     );
   }
 }
