@@ -4,6 +4,7 @@ import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'dart:async'; // For debounce
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
@@ -58,7 +59,7 @@ class _MarketState extends State<Market> {
       context: context,
       builder: (dialogContext) {
         // Ganti nama context jadi dialogContext
-        String kategoriDipilih = "Makanan";
+        String kategoriDipilih = "Sayuran";
         io.File? selectedImage;
         bool isCheckingCleanliness = false;
         VegetableCleanlinessModel? cleanlinessResult;
@@ -291,8 +292,10 @@ class _MarketState extends State<Market> {
                                         cleanlinessResult = null;
                                       });
 
-                                      // Langsung cek kebersihan otomatis
-                                      await autoCheckCleanliness(imageFile);
+                                      // Cek kebersihan hanya untuk kategori Sayuran
+                                      if (kategoriDipilih == "Sayuran") {
+                                        await autoCheckCleanliness(imageFile);
+                                      }
                                     }
                                   },
                             icon: const Icon(Icons.camera_alt),
@@ -322,8 +325,10 @@ class _MarketState extends State<Market> {
                                         cleanlinessResult = null;
                                       });
 
-                                      // Langsung cek kebersihan otomatis
-                                      await autoCheckCleanliness(imageFile);
+                                      // Cek kebersihan hanya untuk kategori Sayuran
+                                      if (kategoriDipilih == "Sayuran") {
+                                        await autoCheckCleanliness(imageFile);
+                                      }
                                     }
                                   },
                             icon: const Icon(Icons.photo_library),
@@ -439,16 +444,49 @@ class _MarketState extends State<Market> {
                       const SizedBox(height: 10),
                     ],
 
+                    // Info untuk kategori non-sayuran
+                    if (selectedImage != null &&
+                        kategoriDipilih != "Sayuran") ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.blue, width: 2),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline, color: Colors.blue),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "Kategori $kategoriDipilih - Tidak perlu validasi kebersihan",
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.blue,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+
                     TextField(
                       controller: namaController,
-                      enabled: cleanlinessResult != null,
+                      enabled: kategoriDipilih == "Sayuran"
+                          ? cleanlinessResult != null
+                          : selectedImage != null,
                       decoration: const InputDecoration(
                         labelText: "Nama Produk",
                       ),
                     ),
                     TextField(
                       controller: hargaController,
-                      enabled: cleanlinessResult != null,
+                      enabled: kategoriDipilih == "Sayuran"
+                          ? cleanlinessResult != null
+                          : selectedImage != null,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
                         labelText: "Harga (Rp)",
@@ -456,7 +494,9 @@ class _MarketState extends State<Market> {
                     ),
                     TextField(
                       controller: deskripsiController,
-                      enabled: cleanlinessResult != null,
+                      enabled: kategoriDipilih == "Sayuran"
+                          ? cleanlinessResult != null
+                          : selectedImage != null,
                       decoration: const InputDecoration(
                         labelText: "Deskripsi Singkat",
                       ),
@@ -465,14 +505,34 @@ class _MarketState extends State<Market> {
                     DropdownButtonFormField<String>(
                       initialValue: kategoriDipilih,
                       decoration: const InputDecoration(labelText: "Kategori"),
-                      items: ["Makanan", "Minuman", "Jasa", "Kebutuhan"]
-                          .map(
-                            (e) => DropdownMenuItem(value: e, child: Text(e)),
-                          )
-                          .toList(),
-                      onChanged: cleanlinessResult != null
-                          ? (v) => setState(() => kategoriDipilih = v!)
-                          : null,
+                      items:
+                          ["Sayuran", "Makanan", "Minuman", "Jasa", "Kebutuhan"]
+                              .map(
+                                (e) =>
+                                    DropdownMenuItem(value: e, child: Text(e)),
+                              )
+                              .toList(),
+                      onChanged: (v) {
+                        setState(() {
+                          final oldKategori = kategoriDipilih;
+                          kategoriDipilih = v!;
+
+                          // Jika ganti dari Sayuran ke kategori lain, reset validasi
+                          if (oldKategori == "Sayuran" && v != "Sayuran") {
+                            cleanlinessResult = null;
+                          }
+
+                          // Jika ganti ke Sayuran dan ada gambar, otomatis cek kebersihan
+                          if (v == "Sayuran" &&
+                              selectedImage != null &&
+                              cleanlinessResult == null) {
+                            // Trigger auto check
+                            Future.microtask(() async {
+                              await autoCheckCleanliness(selectedImage!);
+                            });
+                          }
+                        });
+                      },
                     ),
                   ],
                 ),
@@ -483,7 +543,10 @@ class _MarketState extends State<Market> {
                   child: const Text("Batal"),
                 ),
                 ElevatedButton(
-                  onPressed: cleanlinessResult == null
+                  onPressed:
+                      (kategoriDipilih == "Sayuran" &&
+                              cleanlinessResult == null) ||
+                          selectedImage == null
                       ? null
                       : () async {
                           if (namaController.text.isEmpty ||
@@ -512,8 +575,24 @@ class _MarketState extends State<Market> {
 
                           try {
                             final penjualId = user.uid;
-                            final namaPenjual =
-                                user.displayName ?? 'Saya Sendiri';
+
+                            // Ambil nama user dari Firestore
+                            String namaPenjual = 'User';
+                            try {
+                              final userDoc = await FirebaseFirestore.instance
+                                  .collection('users')
+                                  .doc(penjualId)
+                                  .get();
+                              if (userDoc.exists) {
+                                namaPenjual =
+                                    userDoc.data()?['nama_lengkap'] ?? 'User';
+                              }
+                            } catch (e) {
+                              // Fallback jika gagal ambil nama
+                              namaPenjual =
+                                  user.email?.split('@').first ?? 'User';
+                            }
+
                             await viewModel.tambahProduk(
                               penjualId: penjualId,
                               namaPenjual: namaPenjual,

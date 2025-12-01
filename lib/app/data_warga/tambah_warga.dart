@@ -88,7 +88,7 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
               
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                 child: Column(
                   children: [
                     const Text("Data Keluarga & Login", style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
