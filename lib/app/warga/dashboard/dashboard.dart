@@ -20,7 +20,9 @@ class _WargaDashboardState extends State<WargaDashboard> {
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await FirebaseAuth.instance.signOut();
-              if (!context.mounted) return;
+
+              if (!mounted) return;
+
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (context) => const AuthGate()),
               );
