@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../auth_gate.dart';
 
-class WargaDashboard extends StatelessWidget {
+class WargaDashboard extends StatefulWidget {
   const WargaDashboard({super.key});
 
+  @override
+  State<WargaDashboard> createState() => _WargaDashboardState();
+}
+
+class _WargaDashboardState extends State<WargaDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -15,7 +20,7 @@ class WargaDashboard extends StatelessWidget {
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await FirebaseAuth.instance.signOut();
-              // Refresh AuthGate
+              if (!mounted) return;
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (context) => const AuthGate()),
               );

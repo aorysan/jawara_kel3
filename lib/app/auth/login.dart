@@ -28,15 +28,9 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
 
     if (success) {
-      // JANGAN NAVIGASI KE ADMIN DASHBOARD LANGSUNG!
-      // Biarkan AuthGate yang ngecek role user di root app.
-
-      // Kita "Restart" navigasi ke AuthGate
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (context) => const AuthGate(),
-        ), // Pastikan import AuthGate ada
-        (route) => false, // Hapus semua history page sebelumnya
+        MaterialPageRoute(builder: (context) => const AuthGate()),
+        (route) => false,
       );
     } else {
       // Jika gagal, tampilkan error dari ViewModel
