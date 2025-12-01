@@ -30,43 +30,53 @@ class RiwayatViewModel extends ChangeNotifier {
   Stream<List<RiwayatModel>> get riwayatList {
     final userEmail = _auth.currentUser?.email;
 
-    return _wargaService.getWargaList().asyncMap((wargaList) async {
-      List<String> familyNames = [];
-      if (userEmail != null) {
-        try {
-          final myData = wargaList.firstWhere((w) => w.email.toLowerCase() == userEmail.toLowerCase());
-          if (myData.noKK.isNotEmpty) {
-            familyNames = wargaList.where((w) => w.noKK == myData.noKK).map((w) => w.nama.toLowerCase()).toList();
-          } else {
-            familyNames = [myData.nama.toLowerCase()];
+    return _wargaService
+        .getWargaList()
+        .asyncMap((wargaList) async {
+          List<String> familyNames = [];
+          if (userEmail != null) {
+            try {
+              final myData = wargaList.firstWhere(
+                (w) => w.email.toLowerCase() == userEmail.toLowerCase(),
+              );
+              if (myData.noKK.isNotEmpty) {
+                familyNames = wargaList
+                    .where((w) => w.noKK == myData.noKK)
+                    .map((w) => w.nama.toLowerCase())
+                    .toList();
+              } else {
+                familyNames = [myData.nama.toLowerCase()];
+              }
+            } catch (_) {}
           }
-        } catch (_) {}
-      }
-      return familyNames;
-    }).asyncExpand((familyNames) {
-      return _riwayatService.getCombinedRiwayat().map((allRiwayat) {
-        if (familyNames.isEmpty) return allRiwayat;
+          return familyNames;
+        })
+        .asyncExpand((familyNames) {
+          return _riwayatService.getCombinedRiwayat().map((allRiwayat) {
+            if (familyNames.isEmpty) return allRiwayat;
 
-        return allRiwayat.where((item) {
-          String detailLower = item.detail.toLowerCase();
-          
-          for (String name in familyNames) {
-            if (detailLower.contains(name)) return true;
-          }
-          
-          if (item.kategori == 'Market') return true; 
+            return allRiwayat.where((item) {
+              String detailLower = item.detail.toLowerCase();
 
-          return false;
-        }).toList();
-      });
-    });
+              for (String name in familyNames) {
+                if (detailLower.contains(name)) return true;
+              }
+
+              if (item.kategori == 'Market') return true;
+
+              return false;
+            }).toList();
+          });
+        });
   }
 
   List<RiwayatModel> filterRiwayatList(List<RiwayatModel> riwayatList) {
     if (_selectedFilter == 'Semua') {
       return riwayatList;
     }
-    return riwayatList.where((item) => item.kategori == _selectedFilter).toList();
+    return riwayatList
+        .where((item) => item.kategori == _selectedFilter)
+        .toList();
   }
 
   Map<String, dynamic> getStyle(String kategori, String judul) {
