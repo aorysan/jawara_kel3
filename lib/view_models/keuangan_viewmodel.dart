@@ -28,34 +28,38 @@ class KeuanganViewModel extends ChangeNotifier {
   Stream<List<KeuanganModel>> get transaksiList {
     final userEmail = _auth.currentUser?.email;
 
-    return _wargaService.getWargaList().asyncMap((wargaList) async {
-      List<String> familyNames = [];
-      
-      if (userEmail != null) {
-        try {
-          final myData = wargaList.firstWhere((w) => w.email.toLowerCase() == userEmail.toLowerCase());
-          
-          if (myData.noKK.isNotEmpty) {
-             familyNames = wargaList
-              .where((w) => w.noKK == myData.noKK)
-              .map((w) => w.nama.toLowerCase())
-              .toList();
-          } else {
-            familyNames = [myData.nama.toLowerCase()];
-          }
-        } catch (_) {
-        }
-      }
-      return familyNames;
-    }).asyncExpand((familyNames) {
-      return _keuanganService.getTransaksiList().map((transaksiList) {
-        if (familyNames.isEmpty) return transaksiList;
+    return _wargaService
+        .getWargaList()
+        .asyncMap((wargaList) async {
+          List<String> familyNames = [];
 
-        return transaksiList.where((transaksi) {
-          return familyNames.contains(transaksi.namaWarga.toLowerCase());
-        }).toList();
-      });
-    });
+          if (userEmail != null) {
+            try {
+              final myData = wargaList.firstWhere(
+                (w) => w.email.toLowerCase() == userEmail.toLowerCase(),
+              );
+
+              if (myData.noKK.isNotEmpty) {
+                familyNames = wargaList
+                    .where((w) => w.noKK == myData.noKK)
+                    .map((w) => w.nama.toLowerCase())
+                    .toList();
+              } else {
+                familyNames = [myData.nama.toLowerCase()];
+              }
+            } catch (_) {}
+          }
+          return familyNames;
+        })
+        .asyncExpand((familyNames) {
+          return _keuanganService.getTransaksiList().map((transaksiList) {
+            if (familyNames.isEmpty) return transaksiList;
+
+            return transaksiList.where((transaksi) {
+              return familyNames.contains(transaksi.namaWarga.toLowerCase());
+            }).toList();
+          });
+        });
   }
 
   Future<void> bayarIuran({
