@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import '../dashboard/dashboard.dart';
 import '../../view_models/login_viewmodel.dart';
+import 'package:jawara_kel3/auth_gate.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -28,11 +28,15 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
 
     if (success) {
-      // Jika sukses, pindah ke Dashboard
-      Navigator.of(context).pushReplacement(
+      // JANGAN NAVIGASI KE ADMIN DASHBOARD LANGSUNG!
+      // Biarkan AuthGate yang ngecek role user di root app.
+
+      // Kita "Restart" navigasi ke AuthGate
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (context) => const Scaffold(body: Dashboard()),
-        ),
+          builder: (context) => const AuthGate(),
+        ), // Pastikan import AuthGate ada
+        (route) => false, // Hapus semua history page sebelumnya
       );
     } else {
       // Jika gagal, tampilkan error dari ViewModel
@@ -213,7 +217,6 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(height: AppTheme.spacingSmall),
 
                               const Spacer(),
-                              // ...
                             ],
                           ),
                         ),

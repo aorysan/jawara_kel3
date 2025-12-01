@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
+import '../../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
-import '../../auth_gate.dart';
-import '../../view_models/dashboard_viewmodel.dart';
-import '../../utils/formatters.dart';
-import '../../models/dashboard_model.dart';
+import '../../../auth_gate.dart';
+import '../../../view_models/dashboard_viewmodel.dart';
+import '../../../utils/formatters.dart';
+import '../../../models/dashboard_model.dart';
 
-class Dashboard extends StatefulWidget {
-  const Dashboard({super.key});
+class AdminDashboard extends StatefulWidget {
+  const AdminDashboard({super.key});
 
   @override
-  State<Dashboard> createState() => _DashboardState();
+  State<AdminDashboard> createState() => _DashboardState();
 }
 
-class _DashboardState extends State<Dashboard> {
+class _DashboardState extends State<AdminDashboard> {
   // Fungsi Logout
   void _handleLogout(DashboardViewModel viewModel) async {
     await viewModel.logout();
