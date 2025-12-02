@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../theme/app_theme.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
-import '../../../view_models/dashboard_viewmodel.dart';
-import '../../../utils/formatters.dart';
-import '../../../models/dashboard_model.dart';
+import '../../auth_gate.dart';
+import '../../view_models/dashboard_viewmodel.dart';
+import '../../utils/formatters.dart';
+import '../../models/dashboard_model.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -17,13 +19,30 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<AdminDashboard> {
+  Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthGate()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<DashboardViewModel>(
       builder: (context, viewModel, child) {
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
-          appBar: AppTheme.buildTitleBar(title: 'Dashboard'),
+          appBar: AppTheme.buildTitleBar(
+            title: 'Dashboard',
+            onAvatarTap: () {
+              AppTheme.showLogoutConfirmation(
+                context: context,
+                onConfirm: _handleLogout,
+              );
+            },
+          ),
 
           // APP BAR CUSTOM
           // appBar: PreferredSize(
