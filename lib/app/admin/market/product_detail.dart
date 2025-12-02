@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io' if (dart.library.html) 'dart:html' as io;
-import '../../models/marketplace_model.dart';
-import '../../utils/formatters.dart';
-import '../../services/marketplace_service.dart';
-import '../theme/app_theme.dart';
+import '../../../models/marketplace_model.dart';
+import '../../../utils/formatters.dart';
+import '../../../services/marketplace_service.dart';
+import '../../theme/app_theme.dart';
 
 class ProductDetail extends StatelessWidget {
   final MarketplaceModel product;

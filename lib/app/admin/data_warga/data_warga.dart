@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
+import '../../theme/app_theme.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
@@ -8,8 +8,8 @@ import 'detail_warga.dart';
 import 'edit_warga.dart';
 import 'tambah_warga.dart';
 import 'mutasi_keluar.dart';
-import '../../view_models/data_warga_viewmodel.dart';
-import '../../models/warga_model.dart';
+import '../../../view_models/data_warga_viewmodel.dart';
+import '../../../models/warga_model.dart';
 
 class DataWargaPage extends StatefulWidget {
   const DataWargaPage({super.key});

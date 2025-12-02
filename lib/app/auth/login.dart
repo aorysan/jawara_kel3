@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import '../dashboard/dashboard.dart';
 import '../../view_models/login_viewmodel.dart';
+import 'package:jawara_kel3/auth_gate.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -28,11 +28,9 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
 
     if (success) {
-      // Jika sukses, pindah ke Dashboard
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => const Scaffold(body: Dashboard()),
-        ),
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (context) => const AuthGate()),
+        (route) => false,
       );
     } else {
       // Jika gagal, tampilkan error dari ViewModel
@@ -213,7 +211,6 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(height: AppTheme.spacingSmall),
 
                               const Spacer(),
-                              // ...
                             ],
                           ),
                         ),
