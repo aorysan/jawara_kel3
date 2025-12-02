@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:jawara_kel3/app/Bendahara/dashboard/dashboard.dart';
+import 'package:jawara_kel3/app/admin/dashboard/dashboard.dart';
+import 'package:jawara_kel3/app/rt/dashboard/dashboard.dart';
+import 'package:jawara_kel3/app/rw/dashboard/dashboard.dart';
+import 'package:jawara_kel3/app/sekretaris/dashboard/dashboard.dart';
+import 'package:jawara_kel3/app/warga/dashboard/dashboard.dart';
 
 import 'app/auth/login.dart';
-import 'package:jawara_kel3/app/admin/dashboard/dashboard.dart'; // import Dashboard admin
-import 'package:jawara_kel3/app/warga/dashboard/dashboard.dart'; // import Dashboard warga
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -14,18 +18,15 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        // 1. Loading Cek Login
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
 
-        // 2. Jika User Login
         if (snapshot.hasData) {
           User? user = snapshot.data;
 
-          // --- LOGIC CEK ROLE (RBAC) ---
           return FutureBuilder<DocumentSnapshot>(
             future: FirebaseFirestore.instance
                 .collection('users')
@@ -41,24 +42,29 @@ class AuthGate extends StatelessWidget {
               if (userSnapshot.hasData && userSnapshot.data!.exists) {
                 var userData =
                     userSnapshot.data!.data() as Map<String, dynamic>;
-                String role =
-                    userData['role'] ?? 'warga'; // Default ke warga jika null
+                String role = userData['role'] ?? 'warga';
 
-                if (role == 'admin') {
-                  return const AdminDashboard();
-                } else if (role == 'warga') {
-                  return const WargaDashboard();
-                } else {
-                  // Jika role aneh (bukan admin/warga), default kemana?
-                  return const WargaDashboard();
+                // --- LOGIC PERCABANGAN ROLE ---
+                switch (role) {
+                  case 'admin':
+                    return const AdminDashboard(); // Dashboard Admin Utama
+                  case 'rt':
+                    return const RtDashboard();
+                  case 'rw':
+                    return const RwDashboard();
+                  case 'bendahara':
+                    return const BendaharaDashboard();
+                  case 'sekretaris':
+                    return const SekretarisDashboard();
+                  case 'warga':
+                  default:
+                    return const WargaDashboard();
                 }
               }
               return const LoginPage();
             },
           );
-        }
-        // 3. Jika Belum Login
-        else {
+        } else {
           return const LoginPage();
         }
       },
