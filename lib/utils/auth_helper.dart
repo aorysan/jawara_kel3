@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthHelper {
   /// Mendapatkan role dari user yang sedang login
@@ -17,7 +18,7 @@ class AuthHelper {
         return doc.data()?['role'] ?? 'warga';
       }
     } catch (e) {
-      print('Error getting user role: $e');
+      debugPrint('Error getting user role: $e');
     }
 
     return 'warga';
@@ -76,7 +77,7 @@ class AuthHelper {
         return wargaSnapshot.docs.first.data()['no_kk'];
       }
     } catch (e) {
-      print('Error getting user NoKK: $e');
+      debugPrint('Error getting user NoKK: $e');
     }
 
     return null;

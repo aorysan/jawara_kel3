@@ -280,6 +280,7 @@ class _JualProdukPageState extends State<JualProdukPage> {
         namaPenjual = user.email?.split('@').first ?? 'User';
       }
 
+      if (!mounted) return;
       final viewModel = context.read<MarketViewModel>();
       await viewModel.tambahProduk(
         penjualId: penjualId,
