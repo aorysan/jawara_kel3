@@ -5,7 +5,6 @@ import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
-import '../../../auth_gate.dart';
 import '../../../view_models/dashboard_viewmodel.dart';
 import '../../../utils/formatters.dart';
 import '../../../models/dashboard_model.dart';
@@ -18,85 +17,75 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<AdminDashboard> {
-  // Fungsi Logout
-  void _handleLogout(DashboardViewModel viewModel) async {
-    await viewModel.logout();
-    if (mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const AuthGate()),
-        (route) => false,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<DashboardViewModel>(
       builder: (context, viewModel, child) {
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
+          appBar: AppTheme.buildTitleBar(title: 'Dashboard'),
 
           // APP BAR CUSTOM
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(100),
-            child: Container(
-              color: AppTheme.primaryBlue,
-              child: SafeArea(
-                bottom: false,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(15),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Dashboard', style: AppTheme.titleLarge),
-                        ],
-                      ),
-                    ),
-                    // Avatar dengan Menu Logout
-                    GestureDetector(
-                      onTap: () {
-                        // Tampilkan dialog logout
-                        showDialog(
-                          context: context,
-                          builder: (c) => AlertDialog(
-                            title: const Text("Logout"),
-                            content: const Text("Yakin ingin keluar akun?"),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(c),
-                                child: const Text("Batal"),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(c);
-                                  _handleLogout(viewModel);
-                                },
-                                child: const Text(
-                                  "Keluar",
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(15),
-                        child: AppTheme.buildCircleAvatar(
-                          icon: Icons.person,
-                          size: AppTheme.iconSizeSmall,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          // appBar: PreferredSize(
+          //   preferredSize: const Size.fromHeight(100),
+          //   child: Container(
+          //     color: AppTheme.primaryBlue,
+          //     child: SafeArea(
+          //       bottom: false,
+          //       child: Row(
+          //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          //         children: [
+          //           Container(
+          //             padding: const EdgeInsets.all(15),
+          //             child: Column(
+          //               crossAxisAlignment: CrossAxisAlignment.start,
+          //               mainAxisSize: MainAxisSize.min,
+          //               children: [
+          //                 Text('Dashboard', style: AppTheme.titleMedium),
+          //               ],
+          //             ),
+          //           ),
+          //           // Avatar dengan Menu Logout
+          //           GestureDetector(
+          //             onTap: () {
+          //               // Tampilkan dialog logout
+          //               showDialog(
+          //                 context: context,
+          //                 builder: (c) => AlertDialog(
+          //                   title: const Text("Logout"),
+          //                   content: const Text("Yakin ingin keluar akun?"),
+          //                   actions: [
+          //                     TextButton(
+          //                       onPressed: () => Navigator.pop(c),
+          //                       child: const Text("Batal"),
+          //                     ),
+          //                     TextButton(
+          //                       onPressed: () {
+          //                         Navigator.pop(c);
+          //                         _handleLogout(viewModel);
+          //                       },
+          //                       child: const Text(
+          //                         "Keluar",
+          //                         style: TextStyle(color: Colors.red),
+          //                       ),
+          //                     ),
+          //                   ],
+          //                 ),
+          //               );
+          //             },
+          //             child: Container(
+          //               padding: const EdgeInsets.all(15),
+          //               child: AppTheme.buildCircleAvatar(
+          //                 icon: Icons.person,
+          //                 size: AppTheme.iconSizeSmall,
+          //               ),
+          //             ),
+          //           ),
+          //         ],
+          //       ),
+          //     ),
+          //   ),
+          // ),
 
           // BODY DENGAN STREAM BUILDER
           body: StreamBuilder<DashboardModel>(
