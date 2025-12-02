@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
-import '../../theme/app_theme.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
-import '../../../view_models/riwayat_viewmodel.dart';
-import '../../../models/riwayat_model.dart';
-import '../../../models/aktivitas_model.dart';
-import '../../../utils/formatters.dart';
+import '../../auth_gate.dart';
+import '../../view_models/riwayat_viewmodel.dart';
+import '../../models/riwayat_model.dart';
+import '../../models/aktivitas_model.dart';
+import '../../utils/formatters.dart';
+import '../../utils/auth_helper.dart';
 
 class Riwayat extends StatefulWidget {
   const Riwayat({super.key});
@@ -18,13 +21,47 @@ class Riwayat extends StatefulWidget {
 }
 
 class _RiwayatState extends State<Riwayat> {
+  bool _canAddAktivitas = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPermissions();
+  }
+
+  Future<void> _checkPermissions() async {
+    final isAdmin = await AuthHelper.isAdmin();
+    if (mounted) {
+      setState(() {
+        _canAddAktivitas = isAdmin;
+      });
+    }
+  }
+
+  Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthGate()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<RiwayatViewModel>(
       builder: (context, viewModel, child) {
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
-          appBar: AppTheme.buildTitleBar(title: 'Log Aktivitas'),
+          appBar: AppTheme.buildTitleBar(
+            title: 'Log Aktivitas',
+            onAvatarTap: () {
+              AppTheme.showLogoutConfirmation(
+                context: context,
+                onConfirm: _handleLogout,
+              );
+            },
+          ),
 
           body: StreamBuilder<List<AktivitasModel>>(
             stream: viewModel.aktivitasList,
@@ -233,11 +270,14 @@ class _RiwayatState extends State<Riwayat> {
             },
           ),
 
-          floatingActionButton: FloatingActionButton(
-            onPressed: () => _showTambahAktivitasDialog(context, viewModel),
-            backgroundColor: AppTheme.primaryBlue,
-            child: const Icon(Icons.add, color: AppTheme.cardWhite),
-          ),
+          floatingActionButton: !_canAddAktivitas
+              ? null
+              : FloatingActionButton(
+                  onPressed: () =>
+                      _showTambahAktivitasDialog(context, viewModel),
+                  backgroundColor: AppTheme.primaryBlue,
+                  child: const Icon(Icons.add, color: AppTheme.cardWhite),
+                ),
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,

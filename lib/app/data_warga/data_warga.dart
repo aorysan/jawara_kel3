@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../theme/app_theme.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../theme/app_theme.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
@@ -8,8 +9,10 @@ import 'detail_warga.dart';
 import 'edit_warga.dart';
 import 'tambah_warga.dart';
 import 'mutasi_keluar.dart';
-import '../../../view_models/data_warga_viewmodel.dart';
-import '../../../models/warga_model.dart';
+import '../../auth_gate.dart';
+import '../../view_models/data_warga_viewmodel.dart';
+import '../../models/warga_model.dart';
+import '../../utils/auth_helper.dart';
 
 class DataWargaPage extends StatefulWidget {
   const DataWargaPage({super.key});
@@ -23,11 +26,22 @@ class _DataWargaPageState extends State<DataWargaPage>
   final TextEditingController _searchController = TextEditingController();
   late TabController _tabController;
   bool _isSpeedDialOpen = false;
+  bool _canAddWarga = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _checkPermissions();
+  }
+
+  Future<void> _checkPermissions() async {
+    final canAdd = await AuthHelper.canAddWarga();
+    if (mounted) {
+      setState(() {
+        _canAddWarga = canAdd;
+      });
+    }
   }
 
   @override
@@ -37,19 +51,42 @@ class _DataWargaPageState extends State<DataWargaPage>
     super.dispose();
   }
 
-  void _navigateToMutasiMasuk() {
-    setState(() => _isSpeedDialOpen = false);
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const TambahWargaPage()),
+  Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthGate()),
+      (route) => false,
     );
   }
 
-  void _navigateToMutasiKeluar() {
+  Future<void> _navigateToMutasiMasuk() async {
     setState(() => _isSpeedDialOpen = false);
+    await Future.delayed(Duration.zero);
+    if (!mounted) return;
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const MutasiKeluarPage()),
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const TambahWargaPage(),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
+
+  Future<void> _navigateToMutasiKeluar() async {
+    setState(() => _isSpeedDialOpen = false);
+    await Future.delayed(Duration.zero);
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const MutasiKeluarPage(),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
     );
   }
 
@@ -59,7 +96,15 @@ class _DataWargaPageState extends State<DataWargaPage>
       builder: (context, viewModel, child) {
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
-          appBar: AppTheme.buildTitleBar(title: 'Data Warga'),
+          appBar: AppTheme.buildTitleBar(
+            title: 'Data Warga',
+            onAvatarTap: () {
+              AppTheme.showLogoutConfirmation(
+                context: context,
+                onConfirm: _handleLogout,
+              );
+            },
+          ),
 
           body: Column(
             children: [
@@ -102,156 +147,136 @@ class _DataWargaPageState extends State<DataWargaPage>
             ],
           ),
 
-          // FAB dengan SpeedDial Menu
-          floatingActionButton: SizedBox(
-            height: 250,
-            child: Stack(
-              alignment: Alignment.bottomRight,
-              children: [
-                // Menu Items dengan animasi dari bawah ke atas
-                if (_isSpeedDialOpen) ...[
-                  // Mutasi Keluar
-                  Positioned(
-                    bottom: 120,
-                    right: 0,
-                    child: TweenAnimationBuilder<double>(
-                      duration: const Duration(milliseconds: 200),
-                      tween: Tween(begin: 60.0, end: 0.0),
-                      curve: Curves.easeOut,
-                      builder: (context, value, child) {
-                        return Transform.translate(
-                          offset: Offset(0, value),
-                          child: Opacity(
-                            opacity: value <= 0 ? 1.0 : 1.0 - (value / 60),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.2),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
+          // FAB dengan SpeedDial Menu - hanya tampil jika bisa tambah warga
+          floatingActionButton: !_canAddWarga
+              ? null
+              : SizedBox(
+                  height: 250,
+                  child: Stack(
+                    alignment: Alignment.bottomRight,
+                    children: [
+                      // Menu Items dengan animasi dari bawah ke atas
+                      if (_isSpeedDialOpen) ...[
+                        // Mutasi Keluar
+                        Positioned(
+                          bottom: 120,
+                          right: 0,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
                                 ),
-                              ],
-                            ),
-                            child: const Text(
-                              'Mutasi Keluar',
-                              style: TextStyle(
-                                color: AppTheme.textBlack,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          FloatingActionButton(
-                            heroTag: 'mutasi_keluar',
-                            mini: true,
-                            backgroundColor: Colors.orange,
-                            onPressed: _navigateToMutasiKeluar,
-                            child: const Icon(
-                              Icons.output_rounded,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Mutasi Masuk
-                  Positioned(
-                    bottom: 60,
-                    right: 0,
-                    child: TweenAnimationBuilder<double>(
-                      duration: const Duration(milliseconds: 250),
-                      tween: Tween(begin: 60.0, end: 0.0),
-                      curve: Curves.easeOut,
-                      builder: (context, value, child) {
-                        return Transform.translate(
-                          offset: Offset(0, value),
-                          child: Opacity(
-                            opacity: value <= 0 ? 1.0 : 1.0 - (value / 60),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.2),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.2,
+                                      ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            child: const Text(
-                              'Mutasi Masuk',
-                              style: TextStyle(
-                                color: AppTheme.textBlack,
-                                fontWeight: FontWeight.w500,
+                                child: const Text(
+                                  'Mutasi Keluar',
+                                  style: TextStyle(
+                                    color: AppTheme.textBlack,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 12),
+                              FloatingActionButton(
+                                heroTag: 'mutasi_keluar',
+                                mini: true,
+                                backgroundColor: Colors.orange,
+                                onPressed: _navigateToMutasiKeluar,
+                                child: const Icon(
+                                  Icons.output_rounded,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          FloatingActionButton(
-                            heroTag: 'mutasi_masuk',
-                            mini: true,
-                            backgroundColor: Colors.green,
-                            onPressed: _navigateToMutasiMasuk,
-                            child: const Icon(
-                              Icons.input_rounded,
+                        ),
+                        // Mutasi Masuk
+                        Positioned(
+                          bottom: 60,
+                          right: 0,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.2,
+                                      ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Text(
+                                  'Mutasi Masuk',
+                                  style: TextStyle(
+                                    color: AppTheme.textBlack,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              FloatingActionButton(
+                                heroTag: 'mutasi_masuk',
+                                mini: true,
+                                backgroundColor: Colors.green,
+                                onPressed: _navigateToMutasiMasuk,
+                                child: const Icon(
+                                  Icons.input_rounded,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      // Main FAB - Tetap di posisi bawah kanan
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: FloatingActionButton(
+                          heroTag: 'main_fab',
+                          onPressed: () {
+                            setState(
+                              () => _isSpeedDialOpen = !_isSpeedDialOpen,
+                            );
+                          },
+                          backgroundColor: AppTheme.primaryBlue,
+                          child: AnimatedRotation(
+                            turns: _isSpeedDialOpen ? 0.125 : 0.0,
+                            duration: const Duration(milliseconds: 200),
+                            child: Icon(
+                              _isSpeedDialOpen ? Icons.close : Icons.add,
                               color: Colors.white,
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-                // Main FAB - Tetap di posisi bawah kanan
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: FloatingActionButton(
-                    heroTag: 'main_fab',
-                    onPressed: () {
-                      setState(() => _isSpeedDialOpen = !_isSpeedDialOpen);
-                    },
-                    backgroundColor: AppTheme.primaryBlue,
-                    child: AnimatedRotation(
-                      turns: _isSpeedDialOpen ? 0.125 : 0.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        _isSpeedDialOpen ? Icons.close : Icons.add,
-                        color: Colors.white,
-                      ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
@@ -739,36 +764,39 @@ class _DataWargaPageState extends State<DataWargaPage>
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => EditWargaPage(warga: data),
+                    if (_canAddWarga) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    EditWargaPage(warga: data),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.edit_rounded, size: 18),
+                          label: const Text(
+                            "Edit",
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.edit_rounded, size: 18),
-                        label: const Text(
-                          "Edit",
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
                           ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryBlue,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryBlue,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

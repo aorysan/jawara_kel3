@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
+import '../../auth_gate.dart';
+import 'input_pembayaran.dart';
 import '../../view_models/keuangan_viewmodel.dart';
 import '../../models/keuangan_model.dart';
 import '../../utils/formatters.dart';
+import '../../utils/auth_helper.dart';
 
 class Keuangan extends StatefulWidget {
   const Keuangan({super.key});
@@ -18,83 +22,40 @@ class Keuangan extends StatefulWidget {
 class _KeuanganState extends State<Keuangan> {
   // State untuk filter periode
   String _selectedPeriode = 'Semua';
+  bool _canInputPembayaran = false;
 
-  // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog)
-  void _showInputBayarDialog() {
-    final namaController = TextEditingController();
-    final nominalController = TextEditingController();
-    final viewModel = context.read<KeuanganViewModel>();
+  @override
+  void initState() {
+    super.initState();
+    _checkPermissions();
+  }
 
-    showDialog(
-      context: context,
-      builder: (context) {
-        String selectedBulan = "November 2025";
+  Future<void> _checkPermissions() async {
+    final canInput = await AuthHelper.canInputPembayaran();
+    if (mounted) {
+      setState(() {
+        _canInputPembayaran = canInput;
+      });
+    }
+  }
 
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: const Text("Input Pembayaran Iuran"),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: namaController,
-                    decoration: const InputDecoration(labelText: "Nama Warga"),
-                  ),
-                  TextField(
-                    controller: nominalController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: "Nominal (Rp)",
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedBulan,
-                    items: ["Oktober 2025", "November 2025", "Desember 2025"]
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                        .toList(),
-                    onChanged: (v) => setState(() => selectedBulan = v!),
-                    decoration: const InputDecoration(labelText: "Bulan Iuran"),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Batal"),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (namaController.text.isNotEmpty &&
-                        nominalController.text.isNotEmpty) {
-                      await viewModel.bayarIuran(
-                        wargaId: "manual_input",
-                        namaWarga: namaController.text,
-                        bulan: selectedBulan,
-                        nominal: int.parse(nominalController.text),
-                        metode: "tunai",
-                      );
-                      if (!context.mounted) return;
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Pembayaran berhasil dicatat!"),
-                        ),
-                      );
-                    }
-                  },
-                  child: const Text("Simpan"),
-                ),
-              ],
-            );
-          },
-        );
-      },
+  Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthGate()),
+      (route) => false,
     );
   }
 
-  // FUNGSI 2: FILTER PERIODE (Dialog)
+  void _navigateToInputPembayaran() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const InputPembayaranPage()),
+    );
+  }
+
+  // FUNGSI FILTER PERIODE (Dialog)
   void _showFilterPeriodeDialog() {
     showDialog(
       context: context,
@@ -188,8 +149,16 @@ class _KeuanganState extends State<Keuangan> {
     return Consumer<KeuanganViewModel>(
       builder: (context, viewModel, child) {
         return Scaffold(
-          backgroundColor: AppTheme.cardWhite,
-          appBar: AppTheme.buildTitleBar(title: 'Keuangan'),
+          backgroundColor: AppTheme.backgroundColor,
+          appBar: AppTheme.buildTitleBar(
+            title: 'Keuangan',
+            onAvatarTap: () {
+              AppTheme.showLogoutConfirmation(
+                context: context,
+                onConfirm: _handleLogout,
+              );
+            },
+          ),
 
           // STREAM BUILDER UTAMA
           body: StreamBuilder<List<KeuanganModel>>(
@@ -252,7 +221,7 @@ class _KeuanganState extends State<Keuangan> {
                     // Tab Selector
                     Container(
                       decoration: BoxDecoration(
-                        color: AppTheme.backgroundColor,
+                        color: AppTheme.cardWhite,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       padding: const EdgeInsets.all(4),
@@ -282,13 +251,18 @@ class _KeuanganState extends State<Keuangan> {
             },
           ),
 
-          // FAB untuk Input Pembayaran
-          floatingActionButton: FloatingActionButton(
-            heroTag: 'keuangan_fab',
-            onPressed: _showInputBayarDialog,
-            backgroundColor: AppTheme.primaryBlue,
-            child: const Icon(Icons.add, color: Colors.white),
-          ),
+          // FAB untuk Input Pembayaran - hanya tampil jika punya akses
+          floatingActionButton: !_canInputPembayaran
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _navigateToInputPembayaran,
+                  backgroundColor: AppTheme.primaryBlue,
+                  icon: const Icon(Icons.payment, color: Colors.white),
+                  label: const Text(
+                    'Input Pembayaran',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
@@ -455,8 +429,8 @@ class _KeuanganState extends State<Keuangan> {
                 ),
               ),
 
-              // TOMBOL ACTION (Hanya muncul jika belum lunas)
-              if (!isLunas)
+              // TOMBOL ACTION (Hanya muncul jika belum lunas dan punya akses)
+              if (!isLunas && _canInputPembayaran)
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
