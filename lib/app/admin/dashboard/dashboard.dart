@@ -5,7 +5,6 @@ import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
-import '../../../auth_gate.dart';
 import '../../../view_models/dashboard_viewmodel.dart';
 import '../../../utils/formatters.dart';
 import '../../../models/dashboard_model.dart';
@@ -18,17 +17,6 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<AdminDashboard> {
-  // Fungsi Logout
-  void _handleLogout(DashboardViewModel viewModel) async {
-    await viewModel.logout();
-    if (mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const AuthGate()),
-        (route) => false,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<DashboardViewModel>(

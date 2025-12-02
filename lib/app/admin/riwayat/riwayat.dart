@@ -547,7 +547,7 @@ class _RiwayatState extends State<Riwayat> {
                             decoration: BoxDecoration(
                               color: _getKategoriColor(
                                 aktivitas.kategori,
-                              ).withOpacity(0.2),
+                              ).withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(
@@ -573,7 +573,7 @@ class _RiwayatState extends State<Riwayat> {
                                 decoration: BoxDecoration(
                                   color: _getKategoriColor(
                                     aktivitas.kategori,
-                                  ).withOpacity(0.2),
+                                  ).withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(

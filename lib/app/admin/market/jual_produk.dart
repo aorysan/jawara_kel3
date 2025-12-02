@@ -178,7 +178,10 @@ class _JualProdukPageState extends State<JualProdukPage> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context, false),
+                        onPressed: () {
+                          if (!mounted) return;
+                          Navigator.pop(context, false);
+                        },
                         child: const Text('Ganti Foto'),
                       ),
                     ),
@@ -186,7 +189,10 @@ class _JualProdukPageState extends State<JualProdukPage> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: isBersih
-                            ? () => Navigator.pop(context, true)
+                            ? () {
+                                if (!mounted) return;
+                                Navigator.pop(context, true);
+                              }
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryBlue,
@@ -215,6 +221,7 @@ class _JualProdukPageState extends State<JualProdukPage> {
       setState(() => _isCheckingCleanliness = false);
       if (!mounted) return;
 
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal memeriksa kebersihan: $e'),
@@ -291,6 +298,7 @@ class _JualProdukPageState extends State<JualProdukPage> {
           backgroundColor: Colors.green,
         ),
       );
+      if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
       if (mounted) {

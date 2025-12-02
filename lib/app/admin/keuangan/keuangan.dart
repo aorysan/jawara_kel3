@@ -27,12 +27,7 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 
-  // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog) - DEPRECATED, gunakan halaman baru
-  void _showInputBayarDialog() {
-    _navigateToInputPembayaran();
-  }
-
-  // FUNGSI 2: FILTER PERIODE (Dialog)
+  // FUNGSI FILTER PERIODE (Dialog)
   void _showFilterPeriodeDialog() {
     showDialog(
       context: context,
