@@ -189,7 +189,7 @@ class _KeuanganState extends State<Keuangan> {
     return Consumer<KeuanganViewModel>(
       builder: (context, viewModel, child) {
         return Scaffold(
-          backgroundColor: AppTheme.cardWhite,
+          backgroundColor: AppTheme.backgroundColor,
           appBar: AppTheme.buildTitleBar(title: 'Keuangan'),
 
           // STREAM BUILDER UTAMA
@@ -253,7 +253,7 @@ class _KeuanganState extends State<Keuangan> {
                     // Tab Selector
                     Container(
                       decoration: BoxDecoration(
-                        color: AppTheme.backgroundColor,
+                        color: AppTheme.cardWhite,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       padding: const EdgeInsets.all(4),

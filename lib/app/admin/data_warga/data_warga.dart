@@ -59,33 +59,46 @@ class _DataWargaPageState extends State<DataWargaPage>
       builder: (context, viewModel, child) {
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
-          appBar: AppBar(
-            backgroundColor: AppTheme.primaryBlue,
-            title: const Text(
-              'Data Warga',
-              style: TextStyle(color: Colors.white),
-            ),
-            elevation: 0,
-            bottom: TabBar(
-              controller: _tabController,
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white70,
-              indicatorColor: Colors.white,
-              indicatorWeight: 3,
-              tabs: const [
-                Tab(text: 'Mutasi'),
-                Tab(text: 'Keluarga'),
-              ],
-            ),
-          ),
+          appBar: AppTheme.buildTitleBar(title: 'Data Warga'),
 
-          body: TabBarView(
-            controller: _tabController,
+          body: Column(
             children: [
-              // Tab Mutasi
-              _buildMutasiTab(viewModel),
-              // Tab Keluarga
-              _buildKeluargaTab(viewModel),
+              // Tab Bar Container
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.cardWhite,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: AppTheme.primaryBlue,
+                  indicator: BoxDecoration(
+                    color: AppTheme.primaryBlue,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  padding: const EdgeInsets.all(3),
+                  tabs: const [
+                    Tab(text: 'Mutasi'),
+                    Tab(text: 'Keluarga'),
+                  ],
+                ),
+              ),
+              // Tab Bar View
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    // Tab Mutasi
+                    _buildMutasiTab(viewModel),
+                    // Tab Keluarga
+                    _buildKeluargaTab(viewModel),
+                  ],
+                ),
+              ),
             ],
           ),
 
