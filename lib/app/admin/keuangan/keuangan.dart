@@ -4,6 +4,7 @@ import '../../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
+import 'input_pembayaran.dart';
 import '../../../view_models/keuangan_viewmodel.dart';
 import '../../../models/keuangan_model.dart';
 import '../../../utils/formatters.dart';
@@ -18,81 +19,17 @@ class Keuangan extends StatefulWidget {
 class _KeuanganState extends State<Keuangan> {
   // State untuk filter periode
   String _selectedPeriode = 'Semua';
-  bool _isSpeedDialOpen = false;
 
-  // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog)
-  void _showInputBayarDialog() {
-    final namaController = TextEditingController();
-    final nominalController = TextEditingController();
-    final viewModel = context.read<KeuanganViewModel>();
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        String selectedBulan = "November 2025";
-
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: const Text("Input Pembayaran Iuran"),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: namaController,
-                    decoration: const InputDecoration(labelText: "Nama Warga"),
-                  ),
-                  TextField(
-                    controller: nominalController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: "Nominal (Rp)",
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedBulan,
-                    items: ["Oktober 2025", "November 2025", "Desember 2025"]
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                        .toList(),
-                    onChanged: (v) => setState(() => selectedBulan = v!),
-                    decoration: const InputDecoration(labelText: "Bulan Iuran"),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Batal"),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (namaController.text.isNotEmpty &&
-                        nominalController.text.isNotEmpty) {
-                      await viewModel.bayarIuran(
-                        wargaId: "manual_input",
-                        namaWarga: namaController.text,
-                        bulan: selectedBulan,
-                        nominal: int.parse(nominalController.text),
-                        metode: "tunai",
-                      );
-                      if (!context.mounted) return;
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Pembayaran berhasil dicatat!"),
-                        ),
-                      );
-                    }
-                  },
-                  child: const Text("Simpan"),
-                ),
-              ],
-            );
-          },
-        );
-      },
+  void _navigateToInputPembayaran() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const InputPembayaranPage()),
     );
+  }
+
+  // FUNGSI 1: INPUT PEMBAYARAN MANUAL (Dialog) - DEPRECATED, gunakan halaman baru
+  void _showInputBayarDialog() {
+    _navigateToInputPembayaran();
   }
 
   // FUNGSI 2: FILTER PERIODE (Dialog)
@@ -284,14 +221,14 @@ class _KeuanganState extends State<Keuangan> {
           ),
 
           // FAB untuk Input Pembayaran
-          floatingActionButton: FloatingActionButton(
-            heroTag: 'keuangan_fab',
-            onPressed: () {
-              setState(() => _isSpeedDialOpen = false);
-              _showInputBayarDialog();
-            },
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: _navigateToInputPembayaran,
             backgroundColor: AppTheme.primaryBlue,
-            child: const Icon(Icons.add, color: Colors.white),
+            icon: const Icon(Icons.payment, color: Colors.white),
+            label: const Text(
+              'Input Pembayaran',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(

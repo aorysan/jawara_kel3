@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/riwayat_service.dart';
 import '../services/warga_service.dart';
+import '../services/aktivitas_service.dart';
 import '../models/riwayat_model.dart';
+import '../models/aktivitas_model.dart';
 
 class RiwayatViewModel extends ChangeNotifier {
   final RiwayatService _riwayatService = RiwayatService();
   final WargaService _wargaService = WargaService();
+  final AktivitasService _aktivitasService = AktivitasService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   int _currentIndex = 4;
@@ -14,6 +17,12 @@ class RiwayatViewModel extends ChangeNotifier {
 
   String _selectedFilter = 'Semua';
   String get selectedFilter => _selectedFilter;
+
+  DateTime _focusedDay = DateTime.now();
+  DateTime get focusedDay => _focusedDay;
+
+  DateTime? _selectedDay;
+  DateTime? get selectedDay => _selectedDay;
 
   final List<String> categories = ['Semua', 'Keuangan', 'Warga', 'Market'];
 
@@ -25,6 +34,53 @@ class RiwayatViewModel extends ChangeNotifier {
   void setSelectedFilter(String filter) {
     _selectedFilter = filter;
     notifyListeners();
+  }
+
+  void setFocusedDay(DateTime day) {
+    _focusedDay = day;
+    notifyListeners();
+  }
+
+  void setSelectedDay(DateTime? day) {
+    _selectedDay = day;
+    notifyListeners();
+  }
+
+  // Get stream aktivitas
+  Stream<List<AktivitasModel>> get aktivitasList {
+    return _aktivitasService.getAktivitasList();
+  }
+
+  // Tambah aktivitas
+  Future<void> tambahAktivitas(AktivitasModel aktivitas) async {
+    await _aktivitasService.tambahAktivitas(aktivitas);
+  }
+
+  // Update aktivitas
+  Future<void> updateAktivitas(String id, AktivitasModel aktivitas) async {
+    await _aktivitasService.updateAktivitas(id, aktivitas);
+  }
+
+  // Hapus aktivitas
+  Future<void> hapusAktivitas(String id) async {
+    await _aktivitasService.hapusAktivitas(id);
+  }
+
+  // Cek apakah tanggal memiliki aktivitas
+  bool hasAktivitas(DateTime day, List<AktivitasModel> aktivitasList) {
+    return aktivitasList.any(
+      (aktivitas) => AktivitasModel.isSameDay(aktivitas.tanggal, day),
+    );
+  }
+
+  // Get aktivitas untuk tanggal tertentu
+  List<AktivitasModel> getAktivitasForDay(
+    DateTime day,
+    List<AktivitasModel> aktivitasList,
+  ) {
+    return aktivitasList
+        .where((aktivitas) => AktivitasModel.isSameDay(aktivitas.tanggal, day))
+        .toList();
   }
 
   Stream<List<RiwayatModel>> get riwayatList {

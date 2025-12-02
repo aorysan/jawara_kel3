@@ -376,7 +376,7 @@ class AppTheme {
           label: 'Keuangan',
         ),
         BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Market'),
-        BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Riwayat'),
+        BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Log'),
       ],
       type: BottomNavigationBarType.fixed,
     );
