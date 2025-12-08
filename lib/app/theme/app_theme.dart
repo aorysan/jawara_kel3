@@ -321,6 +321,7 @@ class AppTheme {
     String? subtitle,
     Widget? avatar,
     double height = 100,
+    VoidCallback? onAvatarTap,
   }) {
     return PreferredSize(
       preferredSize: Size.fromHeight(height),
@@ -348,11 +349,62 @@ class AppTheme {
                   ],
                 ),
               ),
-              avatar ?? buildPaddedAvatar(),
+              GestureDetector(
+                onTap: onAvatarTap,
+                child: avatar ?? buildPaddedAvatar(),
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// Menampilkan dialog konfirmasi logout
+  static void showLogoutConfirmation({
+    required BuildContext context,
+    required VoidCallback onConfirm,
+  }) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.logout, color: primaryBlue),
+              const SizedBox(width: 8),
+              const Text('Konfirmasi Logout'),
+            ],
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin keluar dari aplikasi?',
+            style: TextStyle(fontSize: 16),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Batal', style: TextStyle(color: textGrey)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                onConfirm();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -376,7 +428,7 @@ class AppTheme {
           label: 'Keuangan',
         ),
         BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Market'),
-        BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Riwayat'),
+        BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Log'),
       ],
       type: BottomNavigationBarType.fixed,
     );

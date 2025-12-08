@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../keuangan/keuangan.dart';
 import '../market/market.dart';
@@ -8,8 +9,10 @@ import 'detail_warga.dart';
 import 'edit_warga.dart';
 import 'tambah_warga.dart';
 import 'mutasi_keluar.dart';
+import '../../auth_gate.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
+import '../../utils/auth_helper.dart';
 
 class DataWargaPage extends StatefulWidget {
   const DataWargaPage({super.key});
@@ -23,11 +26,22 @@ class _DataWargaPageState extends State<DataWargaPage>
   final TextEditingController _searchController = TextEditingController();
   late TabController _tabController;
   bool _isSpeedDialOpen = false;
+  bool _canAddWarga = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _checkPermissions();
+  }
+
+  Future<void> _checkPermissions() async {
+    final canAdd = await AuthHelper.canAddWarga();
+    if (mounted) {
+      setState(() {
+        _canAddWarga = canAdd;
+      });
+    }
   }
 
   @override
@@ -37,12 +51,21 @@ class _DataWargaPageState extends State<DataWargaPage>
     super.dispose();
   }
 
-  void _navigateToMutasiMasuk() {
+  Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthGate()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _navigateToMutasiMasuk() async {
     setState(() => _isSpeedDialOpen = false);
     Navigator.push(context, MaterialPageRoute(builder: (context) => const TambahWargaPage()));
   }
 
-  void _navigateToMutasiKeluar() {
+  Future<void> _navigateToMutasiKeluar() async {
     setState(() => _isSpeedDialOpen = false);
     Navigator.push(context, MaterialPageRoute(builder: (context) => const MutasiKeluarPage()));
   }
@@ -356,7 +379,7 @@ class _DataWargaPageState extends State<DataWargaPage>
                         icon: const Icon(Icons.exit_to_app, size: 16), 
                         label: const Text("Mutasi Keluar")
                       ),
-                    ),
+                    ],
                   ],
                 ],
               ),

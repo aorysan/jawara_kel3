@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:jawara_kel3/app/dashboard/dashboard.dart';
 
-// IMPORT FILE FRONTEND & DASHBOARD KAMU
-// Pastikan path-nya sesuai dengan struktur folder kamu ya
-import 'app/landing_page/landing_page.dart'; // Halaman Login (Frontend Temanmu)
-import 'app/dashboard/dashboard.dart'; // Halaman Dashboard (Backend Gabungan)
+import 'app/auth/login.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -12,23 +11,39 @@ class AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      // Memantau status login (Live dari Firebase)
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        // 1. Jika sedang loading (menunggu respon Firebase)...
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
 
-        // 2. Logic Utama:
         if (snapshot.hasData) {
-          // A. JIKA SUDAH LOGIN -> Masuk ke Dashboard Utama
-          return const Dashboard();
+          User? user = snapshot.data;
+
+          return FutureBuilder<DocumentSnapshot>(
+            future: FirebaseFirestore.instance
+                .collection('users')
+                .doc(user!.uid)
+                .get(),
+            builder: (context, userSnapshot) {
+              if (userSnapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              if (userSnapshot.hasData && userSnapshot.data!.exists) {
+                // Semua role menggunakan AdminDashboard
+                // Role-based access control diterapkan di dalam dashboard
+                return const AdminDashboard();
+              }
+              return const LoginPage();
+            },
+          );
         } else {
-          // B. JIKA BELUM LOGIN -> Masuk ke Halaman Login UI Asli
-          return const LandingPage();
+          return const LoginPage();
         }
       },
     );

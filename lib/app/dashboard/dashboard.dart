@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
@@ -10,23 +11,21 @@ import '../../view_models/dashboard_viewmodel.dart';
 import '../../utils/formatters.dart';
 import '../../models/dashboard_model.dart';
 
-class Dashboard extends StatefulWidget {
-  const Dashboard({super.key});
+class AdminDashboard extends StatefulWidget {
+  const AdminDashboard({super.key});
 
   @override
-  State<Dashboard> createState() => _DashboardState();
+  State<AdminDashboard> createState() => _DashboardState();
 }
 
-class _DashboardState extends State<Dashboard> {
-  // Fungsi Logout
-  void _handleLogout(DashboardViewModel viewModel) async {
-    await viewModel.logout();
-    if (mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const AuthGate()),
-        (route) => false,
-      );
-    }
+class _DashboardState extends State<AdminDashboard> {
+  Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthGate()),
+      (route) => false,
+    );
   }
 
   @override
@@ -35,68 +34,77 @@ class _DashboardState extends State<Dashboard> {
       builder: (context, viewModel, child) {
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
+          appBar: AppTheme.buildTitleBar(
+            title: 'Dashboard',
+            onAvatarTap: () {
+              AppTheme.showLogoutConfirmation(
+                context: context,
+                onConfirm: _handleLogout,
+              );
+            },
+          ),
 
           // APP BAR CUSTOM
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(100),
-            child: Container(
-              color: AppTheme.primaryBlue,
-              child: SafeArea(
-                bottom: false,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(15),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Dashboard', style: AppTheme.titleLarge),
-                        ],
-                      ),
-                    ),
-                    // Avatar dengan Menu Logout
-                    GestureDetector(
-                      onTap: () {
-                        // Tampilkan dialog logout
-                        showDialog(
-                          context: context,
-                          builder: (c) => AlertDialog(
-                            title: const Text("Logout"),
-                            content: const Text("Yakin ingin keluar akun?"),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(c),
-                                child: const Text("Batal"),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(c);
-                                  _handleLogout(viewModel);
-                                },
-                                child: const Text(
-                                  "Keluar",
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(15),
-                        child: AppTheme.buildCircleAvatar(
-                          icon: Icons.person,
-                          size: AppTheme.iconSizeSmall,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          // appBar: PreferredSize(
+          //   preferredSize: const Size.fromHeight(100),
+          //   child: Container(
+          //     color: AppTheme.primaryBlue,
+          //     child: SafeArea(
+          //       bottom: false,
+          //       child: Row(
+          //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          //         children: [
+          //           Container(
+          //             padding: const EdgeInsets.all(15),
+          //             child: Column(
+          //               crossAxisAlignment: CrossAxisAlignment.start,
+          //               mainAxisSize: MainAxisSize.min,
+          //               children: [
+          //                 Text('Dashboard', style: AppTheme.titleMedium),
+          //               ],
+          //             ),
+          //           ),
+          //           // Avatar dengan Menu Logout
+          //           GestureDetector(
+          //             onTap: () {
+          //               // Tampilkan dialog logout
+          //               showDialog(
+          //                 context: context,
+          //                 builder: (c) => AlertDialog(
+          //                   title: const Text("Logout"),
+          //                   content: const Text("Yakin ingin keluar akun?"),
+          //                   actions: [
+          //                     TextButton(
+          //                       onPressed: () => Navigator.pop(c),
+          //                       child: const Text("Batal"),
+          //                     ),
+          //                     TextButton(
+          //                       onPressed: () {
+          //                         Navigator.pop(c);
+          //                         _handleLogout(viewModel);
+          //                       },
+          //                       child: const Text(
+          //                         "Keluar",
+          //                         style: TextStyle(color: Colors.red),
+          //                       ),
+          //                     ),
+          //                   ],
+          //                 ),
+          //               );
+          //             },
+          //             child: Container(
+          //               padding: const EdgeInsets.all(15),
+          //               child: AppTheme.buildCircleAvatar(
+          //                 icon: Icons.person,
+          //                 size: AppTheme.iconSizeSmall,
+          //               ),
+          //             ),
+          //           ),
+          //         ],
+          //       ),
+          //     ),
+          //   ),
+          // ),
 
           // BODY DENGAN STREAM BUILDER
           body: StreamBuilder<DashboardModel>(

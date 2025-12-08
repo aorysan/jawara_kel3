@@ -38,7 +38,9 @@ class WargaService {
   }
 
   Stream<List<WargaModel>> getWargaList() {
-    return _wargaRef.orderBy('created_at', descending: true).snapshots().map((snapshot) {
+    return _wargaRef.orderBy('created_at', descending: true).snapshots().map((
+      snapshot,
+    ) {
       return snapshot.docs.map((doc) {
         return WargaModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
       }).toList();

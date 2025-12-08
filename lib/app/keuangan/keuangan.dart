@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../market/market.dart';
 import '../riwayat/riwayat.dart';
+import '../../auth_gate.dart';
+import 'input_pembayaran.dart';
 import '../../view_models/keuangan_viewmodel.dart';
 import '../../models/keuangan_model.dart';
 import '../../utils/formatters.dart';
+import '../../utils/auth_helper.dart';
 
 class Keuangan extends StatefulWidget {
   const Keuangan({super.key});
@@ -17,6 +21,7 @@ class Keuangan extends StatefulWidget {
 
 class _KeuanganState extends State<Keuangan> {
   String _selectedPeriode = 'Semua';
+  bool _canInputPembayaran = false;
 
   void _showInputBayarDialog() {
     final namaController = TextEditingController();
@@ -66,6 +71,38 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _checkPermissions();
+  }
+
+  Future<void> _checkPermissions() async {
+    final canInput = await AuthHelper.canInputPembayaran();
+    if (mounted) {
+      setState(() {
+        _canInputPembayaran = canInput;
+      });
+    }
+  }
+
+  Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const AuthGate()),
+      (route) => false,
+    );
+  }
+
+  void _navigateToInputPembayaran() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const InputPembayaranPage()),
+    );
+  }
+
+  // FUNGSI FILTER PERIODE (Dialog)
   void _showFilterPeriodeDialog() {
     showDialog(
       context: context,
@@ -124,19 +161,18 @@ class _KeuanganState extends State<Keuangan> {
     return Consumer<KeuanganViewModel>(
       builder: (context, viewModel, child) {
         return Scaffold(
-          backgroundColor: AppTheme.cardWhite,
-          appBar: AppBar(
-            backgroundColor: AppTheme.primaryBlue,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Keuangan', style: TextStyle(color: Colors.white, fontSize: 18)),
-                Text('Role: ${viewModel.userRole} | Input: ${viewModel.canManageKeuangan}', 
-                  style: const TextStyle(color: Colors.white70, fontSize: 10)),
-              ],
-            ),
-            elevation: 0,
+          backgroundColor: AppTheme.backgroundColor,
+          appBar: AppTheme.buildTitleBar(
+            title: 'Keuangan',
+            onAvatarTap: () {
+              AppTheme.showLogoutConfirmation(
+                context: context,
+                onConfirm: _handleLogout,
+              );
+            },
           ),
+
+          // STREAM BUILDER UTAMA
           body: StreamBuilder<List<KeuanganModel>>(
             stream: viewModel.transaksiList,
             builder: (context, snapshot) {
@@ -188,6 +224,20 @@ class _KeuanganState extends State<Keuangan> {
               );
             },
           ),
+
+          // FAB untuk Input Pembayaran - hanya tampil jika punya akses
+          floatingActionButton: !_canInputPembayaran
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _navigateToInputPembayaran,
+                  backgroundColor: AppTheme.primaryBlue,
+                  icon: const Icon(Icons.payment, color: Colors.white),
+                  label: const Text(
+                    'Input Pembayaran',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
             currentIndex: viewModel.currentIndex,
@@ -253,9 +303,19 @@ class _KeuanganState extends State<Keuangan> {
             children: [
               Icon(isLunas ? Icons.check_circle : Icons.access_time, size: 16, color: isLunas ? AppTheme.primaryBlue : Colors.orange),
               const SizedBox(width: 8),
-              Expanded(child: Text(isLunas ? 'Lunas Terverifikasi' : 'Menunggu Verifikasi', style: TextStyle(color: isLunas ? AppTheme.primaryBlue : Colors.orange, fontSize: 14, fontWeight: FontWeight.w500))),
-              
-              if (!isLunas && viewModel.canManageKeuangan)
+              Expanded(
+                child: Text(
+                  isLunas ? 'Lunas Terverifikasi' : 'Menunggu Verifikasi',
+                  style: TextStyle(
+                    color: isLunas ? AppTheme.primaryBlue : Colors.orange,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+
+              // TOMBOL ACTION (Hanya muncul jika belum lunas dan punya akses)
+              if (!isLunas && _canInputPembayaran)
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.green, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0), minimumSize: const Size(0, 30)),
                   onPressed: () async {
