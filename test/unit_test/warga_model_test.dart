@@ -56,6 +56,8 @@ void main() {
         id: 'id_999',
         nama: 'Test User',
         nik: '123',
+        noKK: '456789',
+        email: 'test@example.com',
         alamat: 'Alamat',
         rt: '01',
         rw: '01',

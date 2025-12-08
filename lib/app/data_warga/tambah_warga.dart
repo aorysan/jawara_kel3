@@ -19,6 +19,8 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
   final TextEditingController _rtController = TextEditingController();
   final TextEditingController _rwController = TextEditingController();
 
+  String _selectedGender = 'Laki-laki';
+
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
 
@@ -49,6 +51,7 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
         alamat: _alamatController.text,
         rt: _rtController.text,
         rw: _rwController.text,
+        jenisKelamin: _selectedGender,
       );
 
       if (!mounted) return;
@@ -109,6 +112,23 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
                   const SizedBox(width: 16),
                   Expanded(child: _buildField(_rwController, 'RW', Icons.map, isNumber: true)),
                 ],
+              ),
+              const SizedBox(height: 16),
+              
+              DropdownButtonFormField<String>(
+                value: _selectedGender,
+                decoration: AppTheme.textFieldDecoration(
+                  labelText: 'Jenis Kelamin',
+                  prefixIcon: const Icon(Icons.wc, color: AppTheme.accentBlue),
+                ),
+                items: ['Laki-laki', 'Perempuan'].map((gender) {
+                  return DropdownMenuItem(value: gender, child: Text(gender));
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedGender = value!;
+                  });
+                },
               ),
               const SizedBox(height: 24),
               
