@@ -14,6 +14,7 @@ class WargaService {
     required String alamat,
     required String rt,
     required String rw,
+    required String jenisKelamin,
   }) async {
     try {
       String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
@@ -26,6 +27,7 @@ class WargaService {
         'alamat': alamat,
         'rt': rt,
         'rw': rw,
+        'jenis_kelamin': jenisKelamin,
         'foto_ktp_url': dummyFoto,
         'status': 'aktif',
         'created_at': FieldValue.serverTimestamp(),
@@ -52,6 +54,7 @@ class WargaService {
     required String alamat,
     required String rt,
     required String rw,
+    required String jenisKelamin,
   }) async {
     try {
       String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
@@ -62,6 +65,7 @@ class WargaService {
         'alamat': alamat,
         'rt': rt,
         'rw': rw,
+        'jenis_kelamin': jenisKelamin,
         'foto_ktp_url': dummyFoto,
         'updated_at': FieldValue.serverTimestamp(),
       });

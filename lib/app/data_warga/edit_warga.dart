@@ -19,6 +19,8 @@ class _EditWargaPageState extends State<EditWargaPage> {
   late TextEditingController _alamatController;
   late TextEditingController _rtController;
   late TextEditingController _rwController;
+  
+  late String _selectedGender;
 
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
@@ -31,6 +33,10 @@ class _EditWargaPageState extends State<EditWargaPage> {
     _alamatController = TextEditingController(text: widget.warga.alamat);
     _rtController = TextEditingController(text: widget.warga.rt);
     _rwController = TextEditingController(text: widget.warga.rw);
+    
+    _selectedGender = (widget.warga.jenisKelamin.isNotEmpty) 
+        ? widget.warga.jenisKelamin 
+        : 'Laki-laki';
   }
 
   @override
@@ -52,6 +58,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
     try {
       final viewModel = context.read<DataWargaViewModel>();
+      
       await viewModel.updateWarga(
         id: widget.warga.id,
         nama: _namaController.text,
@@ -59,6 +66,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
         alamat: _alamatController.text,
         rt: _rtController.text,
         rw: _rwController.text,
+        jenisKelamin: _selectedGender,
       );
 
       if (!mounted) return;
@@ -104,7 +112,6 @@ class _EditWargaPageState extends State<EditWargaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Avatar
               Center(
                 child: CircleAvatar(
                   radius: 50,
@@ -114,7 +121,6 @@ class _EditWargaPageState extends State<EditWargaPage> {
               ),
               const SizedBox(height: 24),
 
-              // Card dengan Form Fields
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: AppTheme.cardDecoration(),
@@ -129,184 +135,23 @@ class _EditWargaPageState extends State<EditWargaPage> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Nama Lengkap
-                    TextFormField(
+                    _buildTextField(
                       controller: _namaController,
-                      decoration: InputDecoration(
-                        labelText: 'Nama Lengkap',
-                        prefixIcon: const Icon(
-                          Icons.person,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Nama tidak boleh kosong';
-                        }
-                        return null;
-                      },
+                      label: 'Nama Lengkap',
+                      icon: Icons.person,
                     ),
                     const SizedBox(height: 16),
 
-                    // NIK
-                    TextFormField(
+                    _buildTextField(
                       controller: _nikController,
-                      decoration: InputDecoration(
-                        labelText: 'NIK',
-                        prefixIcon: const Icon(
-                          Icons.badge,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'NIK tidak boleh kosong';
-                        }
-                        return null;
-                      },
+                      label: 'NIK',
+                      icon: Icons.badge,
+                      isNumber: true,
                     ),
                     const SizedBox(height: 16),
 
-                    // Alamat
-                    TextFormField(
-                      controller: _alamatController,
-                      decoration: InputDecoration(
-                        labelText: 'Alamat',
-                        prefixIcon: const Icon(
-                          Icons.home,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Alamat tidak boleh kosong';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // RT dan RW
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _rtController,
-                            decoration: InputDecoration(
-                              labelText: 'RT',
-                              prefixIcon: const Icon(
-                                Icons.location_on,
-                                color: AppTheme.accentBlue,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.primaryBlue,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                            keyboardType: TextInputType.number,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'RT tidak boleh kosong';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _rwController,
-                            decoration: InputDecoration(
-                              labelText: 'RW',
-                              prefixIcon: const Icon(
-                                Icons.location_city,
-                                color: AppTheme.accentBlue,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.primaryBlue,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                            keyboardType: TextInputType.number,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'RW tidak boleh kosong';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Keluarga
-                    TextFormField(
-                      decoration: InputDecoration(
-                        labelText: 'Keluarga',
-                        prefixIcon: const Icon(
-                          Icons.family_restroom,
-                          color: AppTheme.accentBlue,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Jenis Kelamin
                     DropdownButtonFormField<String>(
+                      value: _selectedGender,
                       decoration: InputDecoration(
                         labelText: 'Jenis Kelamin',
                         prefixIcon: const Icon(
@@ -323,6 +168,8 @@ class _EditWargaPageState extends State<EditWargaPage> {
                             width: 2,
                           ),
                         ),
+                        filled: true,
+                        fillColor: Colors.white,
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -334,14 +181,47 @@ class _EditWargaPageState extends State<EditWargaPage> {
                           child: Text('Perempuan'),
                         ),
                       ],
-                      onChanged: (value) {},
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedGender = value!;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    _buildTextField(
+                      controller: _alamatController,
+                      label: 'Alamat',
+                      icon: Icons.home,
+                    ),
+                    const SizedBox(height: 16),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _rtController,
+                            label: 'RT',
+                            icon: Icons.location_on,
+                            isNumber: true,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _rwController,
+                            label: 'RW',
+                            icon: Icons.location_city,
+                            isNumber: true,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
 
-              // Tombol Simpan
               SizedBox(
                 height: 50,
                 child: ElevatedButton(
@@ -374,7 +254,6 @@ class _EditWargaPageState extends State<EditWargaPage> {
               ),
               const SizedBox(height: 16),
 
-              // Tombol Batal
               SizedBox(
                 height: 50,
                 child: OutlinedButton(
@@ -395,10 +274,48 @@ class _EditWargaPageState extends State<EditWargaPage> {
                   ),
                 ),
               ),
+              const SizedBox(height: 32),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    bool isNumber = false,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(
+          icon,
+          color: AppTheme.accentBlue,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(
+            color: AppTheme.primaryBlue,
+            width: 2,
+          ),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return '$label tidak boleh kosong';
+        }
+        return null;
+      },
     );
   }
 }

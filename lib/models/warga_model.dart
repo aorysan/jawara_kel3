@@ -9,6 +9,7 @@ class WargaModel {
   final String rw;
   final String fotoUrl;
   final String status;
+  final String jenisKelamin;
 
   WargaModel({
     required this.id,
@@ -21,6 +22,7 @@ class WargaModel {
     required this.rw,
     required this.fotoUrl,
     this.status = 'aktif',
+    this.jenisKelamin = 'Laki-laki',
   });
 
   factory WargaModel.fromMap(Map<String, dynamic> data, String id) {
@@ -33,10 +35,9 @@ class WargaModel {
       alamat: data['alamat'] ?? '',
       rt: data['rt'] ?? '',
       rw: data['rw'] ?? '',
-      fotoUrl:
-          data['foto_ktp_url'] ??
-          'https://ui-avatars.com/api/?name=${data['nama']}&background=random',
+      fotoUrl: data['foto_ktp_url'] ?? 'https://ui-avatars.com/api/?name=${data['nama']}&background=random',
       status: data['status'] ?? 'aktif',
+      jenisKelamin: data['jenis_kelamin'] ?? 'Laki-laki',
     );
   }
 
@@ -51,6 +52,7 @@ class WargaModel {
       'rw': rw,
       'foto_ktp_url': fotoUrl,
       'status': status,
+      'jenis_kelamin': jenisKelamin,
     };
   }
 }

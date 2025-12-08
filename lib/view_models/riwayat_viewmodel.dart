@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/riwayat_service.dart';
 import '../services/warga_service.dart';
 import '../services/aktivitas_service.dart';
@@ -18,6 +19,10 @@ class RiwayatViewModel extends ChangeNotifier {
   String _selectedFilter = 'Semua';
   String get selectedFilter => _selectedFilter;
 
+  String _userRole = 'warga';
+  String get userRole => _userRole;
+  
+  bool get canManageRiwayat => ['sekretaris', 'rt', 'rw', 'admin'].contains(_userRole);
   DateTime _focusedDay = DateTime.now();
   DateTime get focusedDay => _focusedDay;
 
@@ -25,6 +30,21 @@ class RiwayatViewModel extends ChangeNotifier {
   DateTime? get selectedDay => _selectedDay;
 
   final List<String> categories = ['Semua', 'Keuangan', 'Warga', 'Market'];
+
+  RiwayatViewModel() {
+    _fetchUserRole();
+  }
+
+  Future<void> _fetchUserRole() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid != null) {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      if (doc.exists) {
+        _userRole = doc.data()?['role'] ?? 'warga';
+        notifyListeners();
+      }
+    }
+  }
 
   void setCurrentIndex(int index) {
     _currentIndex = index;
@@ -84,6 +104,10 @@ class RiwayatViewModel extends ChangeNotifier {
   }
 
   Stream<List<RiwayatModel>> get riwayatList {
+    if (['rt', 'rw', 'sekretaris', 'bendahara', 'admin'].contains(_userRole)) {
+      return _riwayatService.getCombinedRiwayat();
+    }
+
     final userEmail = _auth.currentUser?.email;
 
     return _wargaService
