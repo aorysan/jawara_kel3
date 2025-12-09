@@ -12,7 +12,7 @@ class DetailWargaPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Inisialisasi Service untuk ambil data keluarga
-    final WargaService _wargaService = WargaService();
+    final WargaService wargaService = WargaService();
 
     // Tentukan warna status berdasarkan string status
     Color getStatusColor(String status) {
@@ -131,7 +131,7 @@ class DetailWargaPage extends StatelessWidget {
 
             // StreamBuilder untuk menampilkan keluarga secara Realtime
             StreamBuilder<List<WargaModel>>(
-              stream: _wargaService
+              stream: wargaService
                   .getWargaList(), // Kita ambil semua dulu lalu filter (atau buat query khusus di service)
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
