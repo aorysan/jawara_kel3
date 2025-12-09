@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:jawara_kel3/app/theme/app_theme.dart';
+import '../../app/theme/app_theme.dart';
 import '../../../services/warga_service.dart';
 import '../../../models/warga_model.dart';
 

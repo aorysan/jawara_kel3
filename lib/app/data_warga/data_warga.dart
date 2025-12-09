@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:jawara_kel3/app/theme/app_theme.dart';
-import 'package:jawara_kel3/app/keuangan/keuangan.dart';
-import 'package:jawara_kel3/app/market/market.dart';
-import 'package:jawara_kel3/app/riwayat/riwayat.dart';
+import '../../auth_gate.dart';
+import '../../app/theme/app_theme.dart';
+import '../keuangan/keuangan.dart';
+import '../market/market.dart';
+import '../riwayat/riwayat.dart';
 import 'detail_warga.dart';
 import 'edit_warga.dart';
 import 'tambah_warga.dart';
 import 'mutasi_keluar.dart';
-import 'package:jawara_kel3/auth_gate.dart';
-import 'package:jawara_kel3/view_models/data_warga_viewmodel.dart';
-import 'package:jawara_kel3/models/warga_model.dart';
+import '../../view_models/data_warga_viewmodel.dart';
+import '../../models/warga_model.dart';
 // auth_helper tidak perlu di-import jika tidak dipakai
 
 class DataWargaPage extends StatefulWidget {

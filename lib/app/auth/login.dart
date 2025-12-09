@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../../view_models/login_viewmodel.dart';
-import 'package:jawara_kel3/auth_gate.dart';
+import '../../auth_gate.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
