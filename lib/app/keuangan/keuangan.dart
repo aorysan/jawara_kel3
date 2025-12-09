@@ -229,15 +229,15 @@ class _KeuanganState extends State<Keuangan> {
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 3,
             onTap: (index) => AppTheme.handlePageNavigation(
               context: context,
               index: index,
-              currentPageIndex: 2,
+              currentPageIndex: 3,
               setIndex: (i) => viewModel.setCurrentIndex(i),
               getPage: (i) => i == 1
                   ? const DataWargaPage()
-                  : i == 3
+                  : i == 2
                   ? const Market()
                   : const Riwayat(),
             ),

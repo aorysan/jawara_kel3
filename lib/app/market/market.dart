@@ -202,15 +202,15 @@ class _MarketState extends State<Market> {
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 2,
             onTap: (index) => AppTheme.handlePageNavigation(
               context: context,
               index: index,
-              currentPageIndex: 3,
+              currentPageIndex: 2,
               setIndex: (i) => viewModel.setCurrentIndex(i),
               getPage: (i) => i == 1
                   ? const DataWargaPage()
-                  : i == 2
+                  : i == 3
                   ? const Keuangan()
                   : const Riwayat(),
             ),

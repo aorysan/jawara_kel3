@@ -274,7 +274,7 @@ class _RiwayatState extends State<Riwayat> {
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 4,
             onTap: (index) => AppTheme.handlePageNavigation(
               context: context,
               index: index,
@@ -283,8 +283,8 @@ class _RiwayatState extends State<Riwayat> {
               getPage: (i) => i == 1
                   ? const DataWargaPage()
                   : i == 2
-                  ? const Keuangan()
-                  : const Market(),
+                  ? const Market()
+                  : const Keuangan(),
             ),
           ),
         );

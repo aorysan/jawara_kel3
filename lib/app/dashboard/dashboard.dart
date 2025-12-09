@@ -349,7 +349,7 @@ class _DashboardState extends State<AdminDashboard> {
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 0,
             onTap: (index) => AppTheme.handleDashboardNavigation(
               context: context,
               index: index,
@@ -357,9 +357,9 @@ class _DashboardState extends State<AdminDashboard> {
               getPage: (i) => i == 1
                   ? const DataWargaPage()
                   : i == 2
-                  ? const Keuangan()
-                  : i == 3
                   ? const Market()
+                  : i == 3
+                  ? const Keuangan()
                   : const Riwayat(),
             ),
           ),
