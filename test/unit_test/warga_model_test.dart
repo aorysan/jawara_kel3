@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/models/warga_model.dart'; // Cek nama package kamu!
+import 'package:kampung_ku/models/warga_model.dart'; // Cek nama package kamu!
 
 void main() {
   group('WargaModel Unit Test -', () {

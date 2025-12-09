@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/utils/currency_format.dart';
+import 'package:kampung_ku/utils/currency_format.dart';
 
 void main() {
   group('Currency Helper Test -', () {

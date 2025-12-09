@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:jawara_kel3/app/dashboard/dashboard.dart';
-import 'package:jawara_kel3/utils/auth_helper.dart';
+import '../../app/dashboard/dashboard.dart';
+import '../../utils/auth_helper.dart';
 
 import 'app/auth/login.dart';
 import 'app/landing_page/landing_page.dart';

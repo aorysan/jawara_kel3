@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
-import 'package:jawara_kel3/view_models/market_viewmodel.dart';
-import 'package:jawara_kel3/services/marketplace_service.dart';
-import 'package:jawara_kel3/models/marketplace_model.dart';
+import 'package:kampung_ku/view_models/market_viewmodel.dart';
+import 'package:kampung_ku/services/marketplace_service.dart';
+import 'package:kampung_ku/models/marketplace_model.dart';
 
 // Generate mocks with: flutter pub run build_runner build
 @GenerateMocks([MarketplaceService])

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:jawara_kel3/models/keuangan_model.dart';
+import 'package:kampung_ku/models/keuangan_model.dart';
 
 void main() {
   // ==========================================
