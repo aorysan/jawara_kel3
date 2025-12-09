@@ -106,8 +106,9 @@ class KeuanganViewModel extends ChangeNotifier {
         })
         .asyncExpand((familyNames) {
           return _keuanganService.getTransaksiList().map((transaksiList) {
-            if (familyNames.isEmpty)
+            if (familyNames.isEmpty) {
               return <KeuanganModel>[]; // Return kosong jika user tidak valid
+            }
 
             // Filter transaksi berdasarkan nama anggota keluarga
             return transaksiList.where((transaksi) {

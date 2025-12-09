@@ -183,7 +183,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
                     // Dropdown Gender
                     DropdownButtonFormField<String>(
-                      value: _selectedGender,
+                      initialValue: _selectedGender,
                       decoration: AppTheme.textFieldDecoration(
                         labelText: 'Jenis Kelamin',
                         prefixIcon: const Icon(
@@ -277,7 +277,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
                       ),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
-                        value: _selectedRole,
+                        initialValue: _selectedRole,
                         decoration: AppTheme.textFieldDecoration(
                           labelText: 'Jabatan / Role',
                           prefixIcon: const Icon(
