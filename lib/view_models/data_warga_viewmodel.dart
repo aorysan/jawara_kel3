@@ -161,10 +161,12 @@ class DataWargaViewModel extends ChangeNotifier {
     List<WargaModel> filtered = wargaList;
     if (_selectedFilter != 'Semua') {
       filtered = filtered.where((w) {
-        if (_selectedFilter.startsWith('RT '))
+        if (_selectedFilter.startsWith('RT ')) {
           return w.rt == _selectedFilter.replaceFirst('RT ', '');
-        if (_selectedFilter.startsWith('RW '))
+        }
+        if (_selectedFilter.startsWith('RW ')) {
           return w.rw == _selectedFilter.replaceFirst('RW ', '');
+        }
         return true;
       }).toList();
     }
