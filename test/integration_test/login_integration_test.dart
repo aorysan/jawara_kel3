@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/app/auth/login.dart'; // Sesuaikan path
-import 'package:jawara_kel3/view_models/login_viewmodel.dart';
+import 'package:kampung_ku/app/auth/login.dart';
+import 'package:kampung_ku/view_models/login_viewmodel.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import './mock.dart'; // Kita butuh file mock agar Firebase tidak error saat tes UI

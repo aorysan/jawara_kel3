@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/models/warga_model.dart'; // Cek nama package kamu!
+import 'package:kampung_ku/models/warga_model.dart'; // Cek nama package kamu!
 
 void main() {
   group('WargaModel Unit Test -', () {
@@ -54,6 +54,7 @@ void main() {
       // Arrange
       final warga = WargaModel(
         id: 'id_999',
+        uidAkun: 'dummy_uid_123',
         nama: 'Test User',
         nik: '123',
         noKK: '3570000000000001',

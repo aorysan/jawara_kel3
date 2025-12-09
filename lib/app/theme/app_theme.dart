@@ -273,7 +273,7 @@ class AppTheme {
     );
   }
 
-  /// Widget untuk membuat circular avatar dengan padding container
+  /// Widget untuk membuat circular avatar dengan padding container (default logout icon)
   static Widget buildPaddedAvatar({
     IconData? icon,
     Color? backgroundColor,
@@ -284,7 +284,7 @@ class AppTheme {
     return Container(
       padding: EdgeInsets.all(padding),
       child: buildCircleAvatar(
-        icon: icon ?? Icons.person,
+        icon: icon ?? Icons.logout,
         backgroundColor: backgroundColor,
         iconColor: iconColor,
         size: size ?? iconSizeSmall,
@@ -419,18 +419,35 @@ class AppTheme {
       onTap: onTap,
       backgroundColor: cardWhite,
       selectedItemColor: primaryBlue,
-      unselectedItemColor: accentBlue,
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
-        BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Warga'),
+      unselectedItemColor: primaryBlue.withValues(alpha: 0.5),
+      type: BottomNavigationBarType.shifting,
+      items: [
         BottomNavigationBarItem(
-          icon: Icon(Icons.account_balance_wallet),
+          backgroundColor: cardWhite,
+          icon: const Icon(Icons.home),
+          label: 'Beranda',
+        ),
+        BottomNavigationBarItem(
+          backgroundColor: cardWhite,
+          icon: const Icon(Icons.people),
+          label: 'Warga',
+        ),
+        BottomNavigationBarItem(
+          backgroundColor: cardWhite,
+          icon: const Icon(Icons.store),
+          label: 'Market',
+        ),
+        BottomNavigationBarItem(
+          backgroundColor: cardWhite,
+          icon: const Icon(Icons.account_balance_wallet),
           label: 'Keuangan',
         ),
-        BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Market'),
-        BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Log'),
+        BottomNavigationBarItem(
+          backgroundColor: cardWhite,
+          icon: const Icon(Icons.history),
+          label: 'Log',
+        ),
       ],
-      type: BottomNavigationBarType.fixed,
     );
   }
 
@@ -529,11 +546,11 @@ class AppTheme {
       ),
 
       // Bottom Navigation Bar Theme
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: cardWhite,
-        selectedItemColor: primaryBlue,
-        unselectedItemColor: textGrey,
-        type: BottomNavigationBarType.fixed,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: primaryBlue,
+        selectedItemColor: cardWhite,
+        unselectedItemColor: cardWhite.withValues(alpha: 0.7),
+        type: BottomNavigationBarType.shifting,
       ),
 
       colorScheme: const ColorScheme(

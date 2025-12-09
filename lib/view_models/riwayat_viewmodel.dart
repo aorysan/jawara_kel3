@@ -21,8 +21,9 @@ class RiwayatViewModel extends ChangeNotifier {
 
   String _userRole = 'warga';
   String get userRole => _userRole;
-  
-  bool get canManageRiwayat => ['sekretaris', 'rt', 'rw', 'admin'].contains(_userRole);
+
+  bool get canManageRiwayat =>
+      ['sekretaris', 'rt', 'rw', 'admin'].contains(_userRole);
   DateTime _focusedDay = DateTime.now();
   DateTime get focusedDay => _focusedDay;
 
@@ -38,7 +39,10 @@ class RiwayatViewModel extends ChangeNotifier {
   Future<void> _fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
     if (uid != null) {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
         notifyListeners();
