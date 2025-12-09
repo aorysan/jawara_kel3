@@ -72,5 +72,91 @@ void main() {
       expect(json['foto_ktp_url'], 'http://foto.com');
       // ID biasanya tidak ikut dikirim ke Firebase body, jadi tidak dicek di map
     });
+
+    // TEST 4: Validasi NIK Format (16 digit)
+    test('Harus dapat menerima NIK dengan format 16 digit yang valid', () {
+      // Arrange
+      final validNik = {
+        'nama': 'Testing NIK',
+        'nik': '3578012345678901', // 16 digit valid
+        'alamat': 'Test',
+        'rt': '01',
+        'rw': '01',
+        'noKK': '1234567890123456',
+        'email': 'test@test.com',
+      };
+
+      // Act
+      final result = WargaModel.fromMap(validNik, 'id_test');
+
+      // Assert
+      expect(result.nik, '3578012345678901');
+      expect(result.nik.length, 16); // NIK harus 16 karakter
+    });
+
+    // TEST 5: Validasi No KK Format (16 digit)
+    test('Harus dapat menerima No KK dengan format 16 digit yang valid', () {
+      // Arrange
+      final validKK = {
+        'nama': 'Testing KK',
+        'nik': '1234567890123456',
+        'noKK': '3578011234567890', // 16 digit KK
+        'alamat': 'Test',
+        'rt': '01',
+        'rw': '01',
+        'email': 'test@test.com',
+      };
+
+      // Act
+      final result = WargaModel.fromMap(validKK, 'id_test');
+
+      // Assert
+      expect(result.noKK, '3578011234567890');
+      expect(result.noKK.length, 16); // No KK harus 16 karakter
+    });
+
+    // TEST 6: Validasi Email Format
+    test('Harus dapat menerima email dengan format yang valid', () {
+      // Arrange
+      final validEmail = {
+        'nama': 'Testing Email',
+        'nik': '1234567890123456',
+        'noKK': '1234567890123456',
+        'email': 'user.test@jawara.com',
+        'alamat': 'Test',
+        'rt': '01',
+        'rw': '01',
+      };
+
+      // Act
+      final result = WargaModel.fromMap(validEmail, 'id_test');
+
+      // Assert
+      expect(result.email, 'user.test@jawara.com');
+      expect(result.email.contains('@'), true);
+      expect(result.email.contains('.'), true);
+    });
+
+    // TEST 7: Handle Data Minimal (Field Opsional Kosong)
+    test('Harus dapat handle data minimal tanpa field opsional', () {
+      // Arrange - Data minimal wajib
+      final minimalData = {
+        'nama': 'User Minimal',
+        'nik': '1234567890123456',
+        'alamat': 'Alamat Minimal',
+        'rt': '01',
+        'rw': '01',
+        // Tidak ada: noKK, email, foto_ktp_url
+      };
+
+      // Act
+      final result = WargaModel.fromMap(minimalData, 'id_min');
+
+      // Assert
+      expect(result.nama, 'User Minimal');
+      expect(result.noKK, isEmpty); // noKK default empty
+      expect(result.email, isEmpty); // email default empty
+      expect(result.fotoUrl, isNotEmpty); // Harus generate avatar
+    });
   });
 }
