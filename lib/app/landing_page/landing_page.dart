@@ -68,8 +68,7 @@ class _LandingPageState extends State<LandingPage> {
         // Page 5: Ready to Start
         PageViewModel(
           title: "Siap Dimulai!",
-          body:
-              "Semua fitur sudah siap digunakan. Mari mulai!",
+          body: "Semua fitur sudah siap digunakan. Mari mulai!",
           image: _buildImage(Icons.rocket_launch_rounded, AppTheme.accentBlue),
           decoration: _getPageDecoration(),
         ),
