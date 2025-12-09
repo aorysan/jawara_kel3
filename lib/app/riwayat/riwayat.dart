@@ -21,24 +21,17 @@ class Riwayat extends StatefulWidget {
 }
 
 class _RiwayatState extends State<Riwayat> {
-  bool _canAddAktivitas = false;
+  late bool _canAddAktivitas;
 
   @override
   void initState() {
     super.initState();
-    _checkPermissions();
-  }
-
-  Future<void> _checkPermissions() async {
-    final isAdmin = await AuthHelper.isAdmin();
-    if (mounted) {
-      setState(() {
-        _canAddAktivitas = isAdmin;
-      });
-    }
+    // Langsung ambil dari cache (sudah di-load saat login)
+    _canAddAktivitas = AuthHelper.isAdminSync();
   }
 
   Future<void> _handleLogout() async {
+    AuthHelper.clearCache();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

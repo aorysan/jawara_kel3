@@ -19,29 +19,43 @@ class KeuanganViewModel extends ChangeNotifier {
   String _userRole = 'warga';
   String get userRole => _userRole;
 
-  // RT, RW, Bendahara dan Admin dapat manage keuangan (tambah transaksi, verifikasi)
-  // Sekretaris TIDAK bisa manage keuangan, hanya melihat (tidak ada tombol input & verifikasi)
+  // LOGIC AKSES (RBAC)
+  // RT, RW, Bendahara, Admin -> Boleh Manage (Tambah/Verifikasi)
+  // Sekretaris -> HANYA LIHAT (Read Only)
   bool get canManageKeuangan =>
       ['rt', 'rw', 'bendahara', 'admin'].contains(_userRole);
 
   KeuanganViewModel() {
-    _fetchUserRole();
+    fetchUserRole();
   }
 
-  Future<void> _fetchUserRole() async {
+  // --- REFRESH ROLE (PUBLIC) ---
+  Future<void> fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
-    if (uid != null) {
+
+    // Reset jika logout
+    if (uid == null) {
+      _userRole = 'warga';
+      notifyListeners();
+      return;
+    }
+
+    try {
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .get();
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
-        print(
-          'DEBUG KeuanganViewModel - User Role: $_userRole, canManageKeuangan: $canManageKeuangan',
-        );
+        if (kDebugMode) {
+          print(
+            'DEBUG KeuanganViewModel - User Role: $_userRole, canManageKeuangan: $canManageKeuangan',
+          );
+        }
         notifyListeners();
       }
+    } catch (e) {
+      if (kDebugMode) print("Error fetch role keuangan: $e");
     }
   }
 
@@ -55,11 +69,14 @@ class KeuanganViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // LOGIC STREAM TRANSAKSI (Filter by Role/Family)
   Stream<List<KeuanganModel>> get transaksiList {
+    // 1. PENGURUS: Lihat Semua Data
     if (['rt', 'rw', 'sekretaris', 'bendahara', 'admin'].contains(_userRole)) {
       return _keuanganService.getTransaksiList();
     }
 
+    // 2. WARGA BIASA: Lihat data Keluarga Sendiri (Sesuai No KK)
     final userEmail = _auth.currentUser?.email;
 
     return _wargaService
@@ -68,9 +85,11 @@ class KeuanganViewModel extends ChangeNotifier {
           List<String> familyNames = [];
           if (userEmail != null) {
             try {
+              // Cari data diri sendiri
               final myData = wargaList.firstWhere(
                 (w) => w.email.toLowerCase() == userEmail.toLowerCase(),
               );
+              // Cari anggota keluarga lain (No KK sama)
               if (myData.noKK.isNotEmpty) {
                 familyNames = wargaList
                     .where((w) => w.noKK == myData.noKK)
@@ -79,20 +98,26 @@ class KeuanganViewModel extends ChangeNotifier {
               } else {
                 familyNames = [myData.nama.toLowerCase()];
               }
-            } catch (_) {}
+            } catch (_) {
+              // Kalau user tidak ketemu di data warga
+            }
           }
           return familyNames;
         })
         .asyncExpand((familyNames) {
           return _keuanganService.getTransaksiList().map((transaksiList) {
-            if (familyNames.isEmpty) return transaksiList;
+            if (familyNames.isEmpty)
+              return <KeuanganModel>[]; // Return kosong jika user tidak valid
 
+            // Filter transaksi berdasarkan nama anggota keluarga
             return transaksiList.where((transaksi) {
               return familyNames.contains(transaksi.namaWarga.toLowerCase());
             }).toList();
           });
         });
   }
+
+  // --- ACTIONS ---
 
   Future<void> bayarIuran({
     required String wargaId,
@@ -110,28 +135,53 @@ class KeuanganViewModel extends ChangeNotifier {
     );
   }
 
+  Future<void> catatTransaksi({
+    required String judul,
+    required String jenis,
+    required int nominal,
+    required String kategori,
+  }) async {
+    await _keuanganService.catatTransaksi(
+      judul: judul,
+      jenis: jenis,
+      nominal: nominal,
+      kategori: kategori,
+    );
+  }
+
   Future<void> konfirmasiPembayaran(String docId) async {
     await _keuanganService.konfirmasiPembayaran(docId);
   }
 
+  // HELPER PERHITUNGAN
+
   List<KeuanganModel> filterTransaksiList(List<KeuanganModel> allData) {
     if (_showTransaksi) {
-      return allData;
+      return allData; // Tampilkan Semua (Lunas & Pending)
     } else {
       return allData.where((item) => item.status == 'pending').toList();
     }
   }
 
+  // Hitung Pemasukan (Status Lunas & Jenis Pemasukan)
   int calculateTotalPemasukan(List<KeuanganModel> allData) {
     return allData
-        .where((item) => item.status == 'lunas')
-        .fold(0, (sum, item) => sum + item.nominal);
+        .where((item) => item.status == 'lunas' && item.jenis == 'pemasukan')
+        .fold(0, (jumlah, item) => jumlah + item.nominal);
   }
 
+  // Hitung Pengeluaran
+  int calculateTotalPengeluaran(List<KeuanganModel> allData) {
+    return allData
+        .where((item) => item.jenis == 'pengeluaran')
+        .fold(0, (jumlah, item) => jumlah + item.nominal);
+  }
+
+  // Hitung Tunggakan (Status Pending)
   int calculateTotalTunggakan(List<KeuanganModel> allData) {
     return allData
         .where((item) => item.status == 'pending')
-        .fold(0, (sum, item) => sum + item.nominal);
+        .fold(0, (jumlah, item) => jumlah + item.nominal);
   }
 
   int countPendingTransactions(List<KeuanganModel> allData) {

@@ -56,7 +56,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.primaryBlue,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -78,7 +78,8 @@ class _LoginPageState extends State<LoginPage> {
                           children: [
                             AppTheme.buildCircleAvatar(
                               icon: Icons.home_work,
-                              backgroundColor: AppTheme.primaryBlue,
+                              iconColor: AppTheme.primaryBlue,
+                              backgroundColor: AppTheme.cardWhite,
                               size: AppTheme.iconSizeLarge,
                             ),
                             const SizedBox(height: 16),
@@ -91,7 +92,9 @@ class _LoginPageState extends State<LoginPage> {
                             Text(
                               'Sistem Manajemen RT/RW Digital',
                               textAlign: TextAlign.center,
-                              style: AppTheme.subtitle,
+                              style: AppTheme.bodyText.copyWith(
+                                color: AppTheme.cardWhite,
+                              ),
                             ),
                           ],
                         ),

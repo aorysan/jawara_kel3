@@ -164,7 +164,6 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
               ),
               const SizedBox(height: 16),
 
-              // Dropdown Gender
               DropdownButtonFormField<String>(
                 initialValue: _selectedGender,
                 decoration: AppTheme.textFieldDecoration(

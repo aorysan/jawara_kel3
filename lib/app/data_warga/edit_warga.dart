@@ -22,6 +22,10 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
   late String _selectedGender;
 
+  // Untuk fitur Angkat Jabatan (Admin Only)
+  String _selectedRole = 'warga';
+  bool _isAdmin = false;
+
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
 
@@ -35,10 +39,21 @@ class _EditWargaPageState extends State<EditWargaPage> {
     _rtController = TextEditingController(text: widget.warga.rt);
     _rwController = TextEditingController(text: widget.warga.rw);
 
-    // Pastikan gender tidak kosong, default ke Laki-laki
+    // Set gender (default Laki-laki jika kosong)
     _selectedGender = (widget.warga.jenisKelamin.isNotEmpty)
         ? widget.warga.jenisKelamin
         : 'Laki-laki';
+
+    // Cek apakah user yang login adalah Admin (untuk fitur angkat jabatan)
+    // Kita gunakan addPostFrameCallback agar aman akses context/provider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewModel = context.read<DataWargaViewModel>();
+      setState(() {
+        _isAdmin = viewModel.userRole == 'admin';
+        // Idealnya kita load role user ini dari DB, tapi untuk simpelnya default 'warga'
+        // atau Admin set ulang.
+      });
+    });
   }
 
   @override
@@ -69,6 +84,10 @@ class _EditWargaPageState extends State<EditWargaPage> {
         rt: _rtController.text,
         rw: _rwController.text,
         jenisKelamin: _selectedGender,
+        uidAkun: widget
+            .warga
+            .uidAkun, // Penting untuk update role di collection users
+        role: _selectedRole, // Role baru (jika diubah admin)
       );
 
       if (!mounted) return;
@@ -164,7 +183,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
                     // Dropdown Gender
                     DropdownButtonFormField<String>(
-                      initialValue: _selectedGender,
+                      value: _selectedGender,
                       decoration: AppTheme.textFieldDecoration(
                         labelText: 'Jenis Kelamin',
                         prefixIcon: const Icon(
@@ -221,7 +240,81 @@ class _EditWargaPageState extends State<EditWargaPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+
+              // --- FITUR PROMOSI JABATAN (HANYA ADMIN) ---
+              if (_isAdmin) ...[
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: const [
+                          Icon(Icons.security, color: Colors.blue),
+                          SizedBox(width: 8),
+                          Text(
+                            "Area Admin: Angkat Jabatan",
+                            style: TextStyle(
+                              color: Colors.blue,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        "Ubah peran warga ini dalam aplikasi:",
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        value: _selectedRole,
+                        decoration: AppTheme.textFieldDecoration(
+                          labelText: 'Jabatan / Role',
+                          prefixIcon: const Icon(
+                            Icons.admin_panel_settings,
+                            color: AppTheme.accentBlue,
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'warga',
+                            child: Text('Warga Biasa'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'rt',
+                            child: Text('Ketua RT'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'rw',
+                            child: Text('Ketua RW'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'bendahara',
+                            child: Text('Bendahara'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'sekretaris',
+                            child: Text('Sekretaris'),
+                          ),
+                        ],
+                        onChanged: (val) =>
+                            setState(() => _selectedRole = val!),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // ------------------------------------------
+              const SizedBox(height: 32),
 
               // Tombol Simpan
               SizedBox(
@@ -285,7 +378,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
     );
   }
 
-  // Widget Helper Input Field (Menggunakan Style AppTheme agar konsisten)
+  // Widget Helper Input Field
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
