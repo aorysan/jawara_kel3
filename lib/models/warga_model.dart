@@ -35,7 +35,9 @@ class WargaModel {
       alamat: data['alamat'] ?? '',
       rt: data['rt'] ?? '',
       rw: data['rw'] ?? '',
-      fotoUrl: data['foto_ktp_url'] ?? 'https://ui-avatars.com/api/?name=${data['nama']}&background=random',
+      fotoUrl:
+          data['foto_ktp_url'] ??
+          'https://ui-avatars.com/api/?name=${data['nama']}&background=random',
       status: data['status'] ?? 'aktif',
       jenisKelamin: data['jenis_kelamin'] ?? 'Laki-laki',
     );

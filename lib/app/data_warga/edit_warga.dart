@@ -19,7 +19,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
   late TextEditingController _alamatController;
   late TextEditingController _rtController;
   late TextEditingController _rwController;
-  
+
   late String _selectedGender;
 
   final _formKey = GlobalKey<FormState>();
@@ -33,9 +33,9 @@ class _EditWargaPageState extends State<EditWargaPage> {
     _alamatController = TextEditingController(text: widget.warga.alamat);
     _rtController = TextEditingController(text: widget.warga.rt);
     _rwController = TextEditingController(text: widget.warga.rw);
-    
-    _selectedGender = (widget.warga.jenisKelamin.isNotEmpty) 
-        ? widget.warga.jenisKelamin 
+
+    _selectedGender = (widget.warga.jenisKelamin.isNotEmpty)
+        ? widget.warga.jenisKelamin
         : 'Laki-laki';
   }
 
@@ -58,7 +58,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
     try {
       final viewModel = context.read<DataWargaViewModel>();
-      
+
       await viewModel.updateWarga(
         id: widget.warga.id,
         nama: _namaController.text,
@@ -293,19 +293,11 @@ class _EditWargaPageState extends State<EditWargaPage> {
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(
-          icon,
-          color: AppTheme.accentBlue,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        prefixIcon: Icon(icon, color: AppTheme.accentBlue),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(
-            color: AppTheme.primaryBlue,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
         ),
         filled: true,
         fillColor: Colors.white,
