@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.KampungKu"
+        applicationId = "com.example.jawara_kel3"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -51,11 +51,21 @@ tasks.register<Copy>("copyDebugApk") {
     include("app-debug.apk")
 }
 
+// Copy AAB to Flutter's expected location so `flutter build appbundle` can find it
+tasks.register<Copy>("copyReleaseBundle") {
+    from(layout.buildDirectory.dir("outputs/bundle/release"))
+    into(project.rootDir.parentFile.resolve("build/app/outputs/bundle/release"))
+    include("app-release.aab")
+}
+
 tasks.configureEach {
     if (name == "assembleRelease") {
         finalizedBy("copyReleaseApk")
     }
     if (name == "assembleDebug") {
         finalizedBy("copyDebugApk")
+    }
+    if (name == "bundleRelease") {
+        finalizedBy("copyReleaseBundle")
     }
 }
