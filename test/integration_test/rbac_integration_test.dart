@@ -9,7 +9,7 @@ import './mock.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupFirebaseAuthMocks();
-  
+
   setUpAll(() async {
     await Firebase.initializeApp();
   });
@@ -31,96 +31,92 @@ void main() {
 
         // Assert: Cek apakah ada AppBar dengan title Data Warga
         expect(find.text('Data Warga'), findsWidgets);
-        
+
         // Debug info harus ada di AppBar
         expect(find.textContaining('Role:'), findsOneWidget);
         expect(find.textContaining('Edit:'), findsOneWidget);
       },
     );
 
-    testWidgets(
-      'Tab Mutasi dan Keluarga harus ada di Data Warga',
-      (WidgetTester tester) async {
-        // Arrange
-        await tester.pumpWidget(
-          ChangeNotifierProvider(
-            create: (_) => DataWargaViewModel(),
-            child: const MaterialApp(home: DataWargaPage()),
-          ),
-        );
+    testWidgets('Tab Mutasi dan Keluarga harus ada di Data Warga', (
+      WidgetTester tester,
+    ) async {
+      // Arrange
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => DataWargaViewModel(),
+          child: const MaterialApp(home: DataWargaPage()),
+        ),
+      );
 
-        // Act
-        await tester.pumpAndSettle();
+      // Act
+      await tester.pumpAndSettle();
 
-        // Assert: Cek ada 2 tab
-        expect(find.text('Mutasi'), findsOneWidget);
-        expect(find.text('Keluarga'), findsOneWidget);
-      },
-    );
+      // Assert: Cek ada 2 tab
+      expect(find.text('Mutasi'), findsOneWidget);
+      expect(find.text('Keluarga'), findsOneWidget);
+    });
 
-    testWidgets(
-      'Card statistik warga harus muncul di halaman Data Warga',
-      (WidgetTester tester) async {
-        // Arrange
-        await tester.pumpWidget(
-          ChangeNotifierProvider(
-            create: (_) => DataWargaViewModel(),
-            child: const MaterialApp(home: DataWargaPage()),
-          ),
-        );
+    testWidgets('Card statistik warga harus muncul di halaman Data Warga', (
+      WidgetTester tester,
+    ) async {
+      // Arrange
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => DataWargaViewModel(),
+          child: const MaterialApp(home: DataWargaPage()),
+        ),
+      );
 
-        // Act
-        await tester.pumpAndSettle();
+      // Act
+      await tester.pumpAndSettle();
 
-        // Assert: Cek ada card statistik
-        expect(find.text('Total Warga'), findsOneWidget);
-        expect(find.textContaining('Jumlah:'), findsWidgets);
-      },
-    );
+      // Assert: Cek ada card statistik
+      expect(find.text('Total Warga'), findsOneWidget);
+      expect(find.textContaining('Jumlah:'), findsWidgets);
+    });
 
-    testWidgets(
-      'Search bar harus ada untuk mencari data warga',
-      (WidgetTester tester) async {
-        // Arrange
-        await tester.pumpWidget(
-          ChangeNotifierProvider(
-            create: (_) => DataWargaViewModel(),
-            child: const MaterialApp(home: DataWargaPage()),
-          ),
-        );
+    testWidgets('Search bar harus ada untuk mencari data warga', (
+      WidgetTester tester,
+    ) async {
+      // Arrange
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => DataWargaViewModel(),
+          child: const MaterialApp(home: DataWargaPage()),
+        ),
+      );
 
-        // Act
-        await tester.pumpAndSettle();
+      // Act
+      await tester.pumpAndSettle();
 
-        // Assert: Cek ada TextField search
-        expect(find.byType(TextField), findsWidgets);
-        expect(find.textContaining('Cari'), findsOneWidget);
-      },
-    );
+      // Assert: Cek ada TextField search
+      expect(find.byType(TextField), findsWidgets);
+      expect(find.textContaining('Cari'), findsOneWidget);
+    });
 
-    testWidgets(
-      'Bottom navigation harus ada untuk navigasi antar menu',
-      (WidgetTester tester) async {
-        // Arrange
-        await tester.pumpWidget(
-          ChangeNotifierProvider(
-            create: (_) => DataWargaViewModel(),
-            child: const MaterialApp(home: DataWargaPage()),
-          ),
-        );
+    testWidgets('Bottom navigation harus ada untuk navigasi antar menu', (
+      WidgetTester tester,
+    ) async {
+      // Arrange
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => DataWargaViewModel(),
+          child: const MaterialApp(home: DataWargaPage()),
+        ),
+      );
 
-        // Act
-        await tester.pumpAndSettle();
+      // Act
+      await tester.pumpAndSettle();
 
-        // Assert: Cek ada BottomNavigationBar
-        expect(find.byType(BottomNavigationBar), findsOneWidget);
-        
-        // Menu items harus ada
-        expect(find.text('Warga'), findsWidgets);
-        expect(find.text('Keuangan'), findsWidgets);
-        expect(find.text('Market'), findsWidgets);
-        expect(find.text('Riwayat'), findsWidgets);
-      },
-    );
+      // Assert: Cek ada BottomNavigationBar
+      expect(find.byType(BottomNavigationBar), findsOneWidget);
+
+      // Menu items harus ada
+      expect(find.text('Warga'), findsWidgets);
+      expect(find.text('Keuangan'), findsWidgets);
+      expect(find.text('Market'), findsWidgets);
+      expect(find.text('Riwayat'), findsWidgets);
+    });
   });
 }
