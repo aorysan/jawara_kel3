@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
@@ -209,53 +210,33 @@ class _DashboardState extends State<AdminDashboard> {
                     ),
                     const SizedBox(height: AppTheme.paddingVertical),
 
-                    // CHART PLACEHOLDER
+                    // CHART KEUANGAN
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(16),
                       decoration: AppTheme.cardDecoration(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Statistik Keuangan',
-                            style: AppTheme.statTitle(
-                              AppTheme.primaryBlue,
-                            ).copyWith(fontSize: 16),
+                            'Statistik Keuangan per Bulan',
+                            style: AppTheme.statTitle(AppTheme.primaryBlue)
+                                .copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
-                          const SizedBox(height: AppTheme.spacingMedium),
-                          Container(
-                            height: 150,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF6F6F8),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            alignment: Alignment.center,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.bar_chart,
-                                  size: 40,
-                                  color: AppTheme.accentBlue,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Realisasi Pemasukan: ${(data.totalPemasukan / (data.totalPemasukan + data.totalTunggakan + 1) * 100).toStringAsFixed(1)}%',
-                                  style: const TextStyle(
-                                    color: AppTheme.textGrey,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const Text(
-                                  "(Grafik Placeholder)",
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            height: 250,
+                            child: _buildFinancialChart(data),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _buildLegendItem('Lunas', Colors.green),
+                              _buildLegendItem('Pending', Colors.orange),
+                            ],
                           ),
                         ],
                       ),
@@ -404,6 +385,241 @@ class _DashboardState extends State<AdminDashboard> {
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 8),
         Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+      ],
+    );
+  }
+
+  Widget _buildFinancialChart(DashboardModel data) {
+    // Debug: Print monthlyData
+    debugPrint('Chart monthlyData: ${data.monthlyData}');
+    debugPrint('Total data entries: ${data.monthlyData.length}');
+
+    // Konversi data per bulan ke spots untuk line chart
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    List<FlSpot> lunasSpots = [];
+    List<FlSpot> pendingSpots = [];
+    double maxY = 0;
+
+    // Buat spots untuk semua bulan (walaupun data kosong, tetap tampilkan)
+    for (int i = 0; i < months.length; i++) {
+      final monthData = data.monthlyData[months[i]];
+      final lunasValue = (monthData?['lunas'] ?? 0).toDouble();
+      final pendingValue = (monthData?['pending'] ?? 0).toDouble();
+
+      lunasSpots.add(FlSpot(i.toDouble(), lunasValue));
+      pendingSpots.add(FlSpot(i.toDouble(), pendingValue));
+
+      if (lunasValue > maxY) maxY = lunasValue;
+      if (pendingValue > maxY) maxY = pendingValue;
+    }
+
+    // Jika tidak ada data sama sekali, set maxY default
+    if (maxY == 0) maxY = 100000;
+
+    debugPrint(
+      'Lunas spots: ${lunasSpots.length}, Pending spots: ${pendingSpots.length}',
+    );
+    debugPrint('MaxY: $maxY');
+
+    // LineChart membutuhkan minimal 2 spots
+    if (lunasSpots.isEmpty) {
+      return const Center(
+        child: Text(
+          'Sedang memuat data...',
+          style: TextStyle(color: AppTheme.textGrey),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: LineChart(
+            LineChartData(
+              minY: 0,
+              maxY: maxY > 0 ? maxY * 1.2 : 100000,
+              lineBarsData: [
+                // Garis Lunas (hijau)
+                LineChartBarData(
+                  spots: lunasSpots,
+                  isCurved: false, // gunakan garis lurus
+                  color: Colors.green,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      return FlDotCirclePainter(
+                        radius: 4,
+                        color: Colors.green,
+                        strokeWidth: 2,
+                        strokeColor: Colors.white,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: Colors.green.withValues(alpha: 0.1),
+                  ),
+                ),
+                // Garis Pending (oranye)
+                LineChartBarData(
+                  spots: pendingSpots,
+                  isCurved: false, // gunakan garis lurus
+                  color: Colors.orange,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      return FlDotCirclePainter(
+                        radius: 4,
+                        color: Colors.orange,
+                        strokeWidth: 2,
+                        strokeColor: Colors.white,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: Colors.orange.withValues(alpha: 0.1),
+                  ),
+                ),
+              ],
+              titlesData: FlTitlesData(
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    interval: 1,
+                    getTitlesWidget: (value, meta) {
+                      if (value.toInt() < 0 || value.toInt() >= months.length) {
+                        return const Text('');
+                      }
+                      // Tampilkan singkatan bulan
+                      const shortMonths = [
+                        'Jan',
+                        'Feb',
+                        'Mar',
+                        'Apr',
+                        'Mei',
+                        'Jun',
+                        'Jul',
+                        'Agu',
+                        'Sep',
+                        'Okt',
+                        'Nov',
+                        'Des',
+                      ];
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          shortMonths[value.toInt()],
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 50,
+                    interval: maxY > 0 ? maxY / 4 : 25000,
+                    getTitlesWidget: (value, meta) {
+                      return Text(
+                        Formatters.formatCompactRupiah(value.toInt()),
+                        style: const TextStyle(fontSize: 9),
+                      );
+                    },
+                  ),
+                ),
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+              ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: maxY > 0 ? maxY / 4 : 25000,
+                getDrawingHorizontalLine: (value) {
+                  return FlLine(
+                    color: Colors.grey.withValues(alpha: 0.2),
+                    strokeWidth: 1,
+                  );
+                },
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border(
+                  bottom: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
+                  left: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                enabled: true,
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipItems: (touchedSpots) {
+                    return touchedSpots.map((spot) {
+                      final monthIndex = spot.x.toInt();
+                      final monthName = months[monthIndex];
+                      final isLunas = spot.barIndex == 0;
+                      final label = isLunas ? 'Lunas' : 'Pending';
+
+                      return LineTooltipItem(
+                        '$monthName\n$label: ${Formatters.formatCompactRupiah(spot.y.toInt())}',
+                        const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      );
+                    }).toList();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Legend
+      ],
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }

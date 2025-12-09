@@ -1,4 +1,4 @@
-package com.example.jawara_kel3
+package com.example.kampung_ku
 
 import io.flutter.embedding.android.FlutterActivity
 
