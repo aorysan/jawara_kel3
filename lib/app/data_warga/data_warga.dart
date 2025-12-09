@@ -12,7 +12,7 @@ import 'mutasi_keluar.dart';
 import 'package:jawara_kel3/auth_gate.dart';
 import 'package:jawara_kel3/view_models/data_warga_viewmodel.dart';
 import 'package:jawara_kel3/models/warga_model.dart';
-import 'package:jawara_kel3/utils/auth_helper.dart';
+// import 'package:jawara_kel3/utils/auth_helper.dart';
 
 class DataWargaPage extends StatefulWidget {
   const DataWargaPage({super.key});
@@ -26,7 +26,7 @@ class _DataWargaPageState extends State<DataWargaPage>
   final TextEditingController _searchController = TextEditingController();
   late TabController _tabController;
   bool _isSpeedDialOpen = false;
-  bool _canAddWarga = false;
+  // bool _canAddWarga = false;
 
   @override
   void initState() {
@@ -43,10 +43,10 @@ class _DataWargaPageState extends State<DataWargaPage>
   }
 
   Future<void> _checkPermissions() async {
-    final canAdd = await AuthHelper.canAddWarga();
+    // final canAdd = await AuthHelper.canAddWarga();
     if (mounted) {
       setState(() {
-        _canAddWarga = canAdd;
+        // _canAddWarga = canAdd;
       });
     }
   }

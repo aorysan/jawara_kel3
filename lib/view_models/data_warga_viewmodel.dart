@@ -33,33 +33,33 @@ class DataWargaViewModel extends ChangeNotifier {
   Future<void> fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
 
-    // Reset dulu ke default biar aman saat ganti akun
+    // 1. Handle jika Null
     if (uid == null) {
       _userRole = 'warga';
       notifyListeners();
-      return;
+      return; // Stop di sini
     }
 
-    if (uid != null) {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(uid)
-            .get();
+    // 2. Jika kode sampai sini, Dart tahu uid PASTI tidak null.
+    // Jadi langsung saja pakai try-catch tanpa if lagi.
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
 
-        if (doc.exists) {
-          _userRole = doc.data()?['role'] ?? 'warga';
+      if (doc.exists) {
+        _userRole = doc.data()?['role'] ?? 'warga';
 
-          if (kDebugMode) {
-            print(
-              'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
-            );
-          }
-          notifyListeners();
+        if (kDebugMode) {
+          print(
+            'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
+          );
         }
-      } catch (e) {
-        print("Error fetch role: $e");
+        notifyListeners();
       }
+    } catch (e) {
+      print("Error fetch role: $e");
     }
   }
   // -------------------------------------------------------------
