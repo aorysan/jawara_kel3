@@ -54,6 +54,7 @@ void main() {
       // Arrange
       final warga = WargaModel(
         id: 'id_999',
+        uidAkun: 'dummy_uid_123',
         nama: 'Test User',
         nik: '123',
         noKK: '3570000000000001',
