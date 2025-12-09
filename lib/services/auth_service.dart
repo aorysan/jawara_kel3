@@ -18,15 +18,36 @@ class AuthService {
     required String password,
   }) async {
     try {
-      // Proses login ke Firebase
+      // 1. Proses login ke Firebase Auth (Cek Email & Pass)
       UserCredential result = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
+
+      // 2. CEK STATUS AKUN (Satpam Tambahan)
+      // Kita ambil data user dari Firestore
+      DocumentSnapshot userDoc = await _firestore
+          .collection('users')
+          .doc(result.user!.uid)
+          .get();
+
+      if (userDoc.exists) {
+        Map<String, dynamic>? data = userDoc.data() as Map<String, dynamic>?;
+
+        // Cek apakah ada flag 'status_akun' bernilai 'nonaktif'
+        if (data != null && data['status_akun'] == 'nonaktif') {
+          // JIKA NONAKTIF:
+          await _auth.signOut(); // Tendang keluar (Logout paksa)
+          throw Exception("Akun ini telah dinonaktifkan (Mutasi Keluar).");
+        }
+      }
+
       return result;
     } on FirebaseAuthException catch (e) {
-      // Lempar error agar bisa ditangkap Frontend
       throw Exception(e.message);
+    } catch (e) {
+      // Tangkap error kustom kita tadi
+      throw Exception(e.toString().replaceAll("Exception: ", ""));
     }
   }
 

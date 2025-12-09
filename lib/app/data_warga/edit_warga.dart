@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
+import 'package:jawara_kel3/app/theme/app_theme.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
 
@@ -19,7 +19,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
   late TextEditingController _alamatController;
   late TextEditingController _rtController;
   late TextEditingController _rwController;
-  
+
   late String _selectedGender;
 
   final _formKey = GlobalKey<FormState>();
@@ -28,14 +28,16 @@ class _EditWargaPageState extends State<EditWargaPage> {
   @override
   void initState() {
     super.initState();
+    // Isi controller dengan data lama
     _namaController = TextEditingController(text: widget.warga.nama);
     _nikController = TextEditingController(text: widget.warga.nik);
     _alamatController = TextEditingController(text: widget.warga.alamat);
     _rtController = TextEditingController(text: widget.warga.rt);
     _rwController = TextEditingController(text: widget.warga.rw);
-    
-    _selectedGender = (widget.warga.jenisKelamin.isNotEmpty) 
-        ? widget.warga.jenisKelamin 
+
+    // Pastikan gender tidak kosong, default ke Laki-laki
+    _selectedGender = (widget.warga.jenisKelamin.isNotEmpty)
+        ? widget.warga.jenisKelamin
         : 'Laki-laki';
   }
 
@@ -58,7 +60,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
     try {
       final viewModel = context.read<DataWargaViewModel>();
-      
+
       await viewModel.updateWarga(
         id: widget.warga.id,
         nama: _namaController.text,
@@ -112,11 +114,21 @@ class _EditWargaPageState extends State<EditWargaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Foto Profil (Read-only sementara)
               Center(
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundImage: NetworkImage(widget.warga.fotoUrl),
-                  backgroundColor: Colors.grey[200],
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 50,
+                      backgroundImage: NetworkImage(widget.warga.fotoUrl),
+                      backgroundColor: Colors.grey[200],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "(Foto digenerate otomatis)",
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),
@@ -150,26 +162,15 @@ class _EditWargaPageState extends State<EditWargaPage> {
                     ),
                     const SizedBox(height: 16),
 
+                    // Dropdown Gender
                     DropdownButtonFormField<String>(
                       value: _selectedGender,
-                      decoration: InputDecoration(
+                      decoration: AppTheme.textFieldDecoration(
                         labelText: 'Jenis Kelamin',
                         prefixIcon: const Icon(
                           Icons.wc,
                           color: AppTheme.accentBlue,
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -202,7 +203,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
                           child: _buildTextField(
                             controller: _rtController,
                             label: 'RT',
-                            icon: Icons.location_on,
+                            icon: Icons.map,
                             isNumber: true,
                           ),
                         ),
@@ -222,6 +223,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
               ),
               const SizedBox(height: 24),
 
+              // Tombol Simpan
               SizedBox(
                 height: 50,
                 child: ElevatedButton(
@@ -254,6 +256,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
               ),
               const SizedBox(height: 16),
 
+              // Tombol Batal
               SizedBox(
                 height: 50,
                 child: OutlinedButton(
@@ -282,6 +285,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
     );
   }
 
+  // Widget Helper Input Field (Menggunakan Style AppTheme agar konsisten)
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
@@ -291,24 +295,9 @@ class _EditWargaPageState extends State<EditWargaPage> {
     return TextFormField(
       controller: controller,
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      decoration: InputDecoration(
+      decoration: AppTheme.textFieldDecoration(
         labelText: label,
-        prefixIcon: Icon(
-          icon,
-          color: AppTheme.accentBlue,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(
-            color: AppTheme.primaryBlue,
-            width: 2,
-          ),
-        ),
-        filled: true,
-        fillColor: Colors.white,
+        prefixIcon: Icon(icon, color: AppTheme.accentBlue),
       ),
       validator: (value) {
         if (value == null || value.isEmpty) {

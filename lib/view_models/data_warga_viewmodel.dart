@@ -19,26 +19,50 @@ class DataWargaViewModel extends ChangeNotifier {
 
   String _userRole = 'warga';
   String get userRole => _userRole;
-  
+
+  // LOGIC AKSES (RBAC)
   // Hanya Sekretaris dan Admin yang bisa manage warga (tambah, edit, mutasi)
   // RT, RW, Bendahara hanya bisa melihat
   bool get canManageWarga => ['sekretaris', 'admin'].contains(_userRole);
 
   DataWargaViewModel() {
-    _fetchUserRole();
+    fetchUserRole(); // Panggil saat inisialisasi
   }
 
-  Future<void> _fetchUserRole() async {
+  // --- PERBAIKAN UTAMA: UBAH JADI PUBLIC (Hapus underscore _) ---
+  Future<void> fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
+
+    // Reset dulu ke default biar aman saat ganti akun
+    if (uid == null) {
+      _userRole = 'warga';
+      notifyListeners();
+      return;
+    }
+
     if (uid != null) {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      if (doc.exists) {
-        _userRole = doc.data()?['role'] ?? 'warga';
-        print('DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga');
-        notifyListeners();
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .get();
+
+        if (doc.exists) {
+          _userRole = doc.data()?['role'] ?? 'warga';
+
+          if (kDebugMode) {
+            print(
+              'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
+            );
+          }
+          notifyListeners();
+        }
+      } catch (e) {
+        print("Error fetch role: $e");
       }
     }
   }
+  // -------------------------------------------------------------
 
   void setCurrentIndex(int index) {
     _currentIndex = index;
@@ -55,29 +79,45 @@ class DataWargaViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // LOGIC STREAM DATA WARGA (Filter by Role)
   Stream<List<WargaModel>> get wargaList {
     final userEmail = _auth.currentUser?.email;
 
-    // Admin, RT, RW, Sekretaris, Bendahara dapat melihat semua data warga
+    // 1. PENGURUS: Bisa lihat SEMUA data
     if (['admin', 'rt', 'rw', 'sekretaris', 'bendahara'].contains(_userRole)) {
       return _wargaService.getWargaList();
     }
 
+    // 2. WARGA BIASA: Hanya bisa lihat data KELUARGANYA SENDIRI
+    // (Logic ini keren banget! Kamu memfilter berdasarkan No KK user yang login)
     return _wargaService.getWargaList().map((allWarga) {
-      if (userEmail == null) return allWarga;
+      if (userEmail == null)
+        return <WargaModel>[]; // Return empty list tipe WargaModel
       try {
+        // Cari data diri sendiri dulu
         final myData = allWarga.firstWhere(
           (w) => w.email.toLowerCase() == userEmail.toLowerCase(),
           orElse: () => throw Exception("User not found"),
         );
+
         final myNoKK = myData.noKK;
+
+        // Kalau No KK kosong, cuma lihat diri sendiri
         if (myNoKK.isEmpty) return [myData];
+
+        // Kalau punya KK, lihat satu keluarga
         return allWarga.where((w) => w.noKK == myNoKK).toList();
       } catch (e) {
-        return allWarga;
+        // Kalau user tidak ditemukan di data warga (misal admin login tapi role warga),
+        // kembalikan list kosong atau semua (tergantung kebijakan).
+        // Di sini kita return kosong biar aman.
+        return <WargaModel>[];
       }
     });
   }
+
+  // --- ACTIONS (CRUD) ---
+  // Kita teruskan ke Service
 
   Future<void> tambahWarga({
     required String nama,
@@ -133,29 +173,49 @@ class DataWargaViewModel extends ChangeNotifier {
     );
   }
 
+  // HELPER UNTUK UI FILTER
   List<String> getUniqueRT(List<WargaModel> wargaList) {
     final rtSet = <String>{};
-    for (var warga in wargaList) { if (warga.rt.isNotEmpty) rtSet.add(warga.rt); }
+    for (var warga in wargaList) {
+      if (warga.rt.isNotEmpty) rtSet.add(warga.rt);
+    }
     return rtSet.toList()..sort();
   }
 
   List<String> getUniqueRW(List<WargaModel> wargaList) {
     final rwSet = <String>{};
-    for (var warga in wargaList) { if (warga.rw.isNotEmpty) rwSet.add(warga.rw); }
+    for (var warga in wargaList) {
+      if (warga.rw.isNotEmpty) rwSet.add(warga.rw);
+    }
     return rwSet.toList()..sort();
   }
 
-  List<WargaModel> filterWargaList(List<WargaModel> wargaList, String searchQuery) {
+  List<WargaModel> filterWargaList(
+    List<WargaModel> wargaList,
+    String searchQuery,
+  ) {
     List<WargaModel> filtered = wargaList;
+
+    // Filter RT/RW
     if (_selectedFilter != 'Semua') {
       filtered = filtered.where((w) {
-        if (_selectedFilter.startsWith('RT ')) return w.rt == _selectedFilter.replaceFirst('RT ', '');
-        if (_selectedFilter.startsWith('RW ')) return w.rw == _selectedFilter.replaceFirst('RW ', '');
+        if (_selectedFilter.startsWith('RT '))
+          return w.rt == _selectedFilter.replaceFirst('RT ', '');
+        if (_selectedFilter.startsWith('RW '))
+          return w.rw == _selectedFilter.replaceFirst('RW ', '');
         return true;
       }).toList();
     }
+
+    // Filter Search
     if (searchQuery.isNotEmpty) {
-      filtered = filtered.where((w) => w.nama.toLowerCase().contains(searchQuery.toLowerCase()) || w.nik.contains(searchQuery)).toList();
+      filtered = filtered
+          .where(
+            (w) =>
+                w.nama.toLowerCase().contains(searchQuery.toLowerCase()) ||
+                w.nik.contains(searchQuery),
+          )
+          .toList();
     }
     return filtered;
   }

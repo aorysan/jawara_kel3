@@ -19,8 +19,23 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<AdminDashboard> {
+  // --- TAMBAHKAN INITSTATE DI SINI ---
+  @override
+  void initState() {
+    super.initState();
+    // Panggil refresh profil setiap kali Dashboard dibuka
+    // Gunakan addPostFrameCallback agar aman
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<DashboardViewModel>().loadUserProfile();
+    });
+  }
+  // -----------------------------------
+
   Future<void> _handleLogout() async {
-    await FirebaseAuth.instance.signOut();
+    // Panggil logout dari ViewModel agar data dibersihkan
+    final viewModel = context.read<DashboardViewModel>();
+    await viewModel.logout();
+
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (context) => const AuthGate()),
@@ -32,8 +47,16 @@ class _DashboardState extends State<AdminDashboard> {
   Widget build(BuildContext context) {
     return Consumer<DashboardViewModel>(
       builder: (context, viewModel, child) {
+        // Logic ambil nama user dari ViewModel
+        final String welcomeName = viewModel.userName.isNotEmpty
+            ? viewModel.userName
+            : 'User';
+
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
+
+          // --- 1. APP BAR (KONSISTEN DENGAN KEUANGAN) ---
+          // Menggunakan buildTitleBar agar ukuran icon profil sama persis
           appBar: AppTheme.buildTitleBar(
             title: 'Dashboard',
             onAvatarTap: () {
@@ -44,73 +67,10 @@ class _DashboardState extends State<AdminDashboard> {
             },
           ),
 
-          // APP BAR CUSTOM
-          // appBar: PreferredSize(
-          //   preferredSize: const Size.fromHeight(100),
-          //   child: Container(
-          //     color: AppTheme.primaryBlue,
-          //     child: SafeArea(
-          //       bottom: false,
-          //       child: Row(
-          //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          //         children: [
-          //           Container(
-          //             padding: const EdgeInsets.all(15),
-          //             child: Column(
-          //               crossAxisAlignment: CrossAxisAlignment.start,
-          //               mainAxisSize: MainAxisSize.min,
-          //               children: [
-          //                 Text('Dashboard', style: AppTheme.titleMedium),
-          //               ],
-          //             ),
-          //           ),
-          //           // Avatar dengan Menu Logout
-          //           GestureDetector(
-          //             onTap: () {
-          //               // Tampilkan dialog logout
-          //               showDialog(
-          //                 context: context,
-          //                 builder: (c) => AlertDialog(
-          //                   title: const Text("Logout"),
-          //                   content: const Text("Yakin ingin keluar akun?"),
-          //                   actions: [
-          //                     TextButton(
-          //                       onPressed: () => Navigator.pop(c),
-          //                       child: const Text("Batal"),
-          //                     ),
-          //                     TextButton(
-          //                       onPressed: () {
-          //                         Navigator.pop(c);
-          //                         _handleLogout(viewModel);
-          //                       },
-          //                       child: const Text(
-          //                         "Keluar",
-          //                         style: TextStyle(color: Colors.red),
-          //                       ),
-          //                     ),
-          //                   ],
-          //                 ),
-          //               );
-          //             },
-          //             child: Container(
-          //               padding: const EdgeInsets.all(15),
-          //               child: AppTheme.buildCircleAvatar(
-          //                 icon: Icons.person,
-          //                 size: AppTheme.iconSizeSmall,
-          //               ),
-          //             ),
-          //           ),
-          //         ],
-          //       ),
-          //     ),
-          //   ),
-          // ),
-
-          // BODY DENGAN STREAM BUILDER
+          // --- 2. BODY ---
           body: StreamBuilder<DashboardModel>(
             stream: viewModel.dashboardStats,
             builder: (context, snapshot) {
-              // Gunakan data default jika loading/error
               final DashboardModel data =
                   snapshot.data ?? DashboardModel.empty();
               final bool isLoading =
@@ -124,10 +84,90 @@ class _DashboardState extends State<AdminDashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // LOADING INDICATOR (Kecil di atas jika sedang sync)
                     if (isLoading) const LinearProgressIndicator(minHeight: 2),
 
-                    const SizedBox(height: 10),
+                    // --- WELCOME CARD ---
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 20),
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppTheme.primaryBlue, Color(0xFF4A90E2)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryBlue.withOpacity(0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Selamat Datang,",
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  welcomeName, // Nama User
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    "Role: ${viewModel.userRole.toUpperCase()}",
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Icon Hiasan
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.analytics_outlined,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // -----------------------------
 
                     // ROW 1: STAT CARDS
                     Row(
@@ -173,7 +213,7 @@ class _DashboardState extends State<AdminDashboard> {
                     ),
                     const SizedBox(height: AppTheme.paddingVertical),
 
-                    // CHART PLACEHOLDER (Kita biarkan statis tapi angkanya dinamis)
+                    // CHART PLACEHOLDER
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: AppTheme.cardDecoration(),
@@ -226,7 +266,7 @@ class _DashboardState extends State<AdminDashboard> {
                     ),
                     const SizedBox(height: AppTheme.paddingVertical),
 
-                    // STATUS PEMBAYARAN (Dinamis)
+                    // STATUS PEMBAYARAN
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: AppTheme.cardDecoration(),
@@ -345,7 +385,7 @@ class _DashboardState extends State<AdminDashboard> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
+            color: color.withOpacity(0.1),
             borderRadius: BorderRadius.circular(4),
           ),
           child: Text(

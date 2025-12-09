@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
+import 'package:jawara_kel3/app/theme/app_theme.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
 
 class MutasiKeluarPage extends StatefulWidget {
-  const MutasiKeluarPage({super.key});
+  final WargaModel? warga; // Ubah jadi optional (nullable)
+
+  // Constructor menerima warga jika ada
+  const MutasiKeluarPage({super.key, this.warga});
 
   @override
   State<MutasiKeluarPage> createState() => _MutasiKeluarPageState();
@@ -19,6 +22,15 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
   DateTime _tanggalKeluar = DateTime.now();
   bool _isLoading = false;
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Jika ada parameter warga dari halaman sebelumnya, langsung pilih
+    if (widget.warga != null) {
+      _selectedWarga = widget.warga;
+    }
+  }
 
   @override
   void dispose() {
@@ -37,7 +49,7 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: AppTheme.primaryBlue,
+              primary: Colors.orange, // Sesuaikan warna tema mutasi (Orange)
               onPrimary: Colors.white,
               surface: Colors.white,
               onSurface: AppTheme.textBlack,
@@ -82,7 +94,7 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
       builder: (context) => AlertDialog(
         title: const Text('Konfirmasi Mutasi Keluar'),
         content: Text(
-          'Apakah Anda yakin ingin memproses mutasi keluar untuk ${_selectedWarga!.nama}?',
+          'Apakah Anda yakin ingin memproses mutasi keluar untuk ${_selectedWarga!.nama}? Status akan berubah menjadi "Tidak Aktif".',
         ),
         actions: [
           TextButton(
@@ -135,15 +147,16 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
         ),
       );
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.read<DataWargaViewModel>();
+    // Kita butuh akses viewmodel untuk list warga (jika belum dipilih)
+    // Gunakan Consumer atau context.read/watch sesuai kebutuhan
+    // Di sini kita pakai Consumer di body agar rebuild saat search
+    final viewModel = context.watch<DataWargaViewModel>();
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -160,19 +173,21 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
         elevation: 0,
       ),
       body: StreamBuilder<List<WargaModel>>(
-        stream: viewModel.wargaList,
+        stream: viewModel.wargaList, // Mengambil list warga realtime
         builder: (context, snapshot) {
-          // Filter hanya warga yang aktif
           final allWarga = snapshot.data ?? [];
+
+          // Filter hanya warga AKTIF
           final activeWarga = allWarga
-              .where((w) => w.status == 'aktif')
-              .where(
-                (w) =>
-                    _searchQuery.isEmpty ||
-                    w.nama.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                    w.nik.contains(_searchQuery),
-              )
+              .where((w) => w.status.toLowerCase() == 'aktif')
               .toList();
+
+          // Filter Search (Client side filtering)
+          final filteredWarga = activeWarga.where((w) {
+            final query = _searchQuery.toLowerCase();
+            return w.nama.toLowerCase().contains(query) ||
+                w.nik.contains(query);
+          }).toList();
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -181,27 +196,21 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
               children: [
                 // Info Card
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.orange.withValues(alpha: 0.3),
-                    ),
+                    color: Colors.orange.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.orange.withOpacity(0.3)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.info_outline,
-                        color: Colors.orange,
-                        size: 24,
-                      ),
+                      const Icon(Icons.info_outline, color: Colors.orange),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Mutasi keluar akan mengubah status warga menjadi "Tidak Aktif"',
+                          'Mutasi keluar akan mengubah status warga menjadi "Tidak Aktif". Data tidak dihapus permanen.',
                           style: TextStyle(
-                            color: Colors.orange.shade800,
+                            color: Colors.orange[800],
                             fontSize: 13,
                           ),
                         ),
@@ -211,7 +220,8 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // Pilih Warga Section
+                // AREA PILIH WARGA (Hanya muncul jika belum ada warga terpilih dari halaman sebelumnya)
+                // ATAU jika user ingin mengganti pilihan
                 Text(
                   'Pilih Warga',
                   style: AppTheme.statTitle(
@@ -221,230 +231,97 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
                 const SizedBox(height: 12),
 
                 // Search Bar
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardWhite,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x1A000000),
-                        offset: Offset(0, 2),
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Cari nama atau NIK...',
-                      hintStyle: const TextStyle(color: AppTheme.accentBlue),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: AppTheme.accentBlue,
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                  decoration: AppTheme.textFieldDecoration(
+                    labelText: "Cari Nama / NIK",
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppTheme.accentBlue,
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // Selected Warga Card
+                // CARD WARGA TERPILIH
                 if (_selectedWarga != null)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.orange, width: 2),
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 30,
-                          backgroundImage: NetworkImage(
-                            _selectedWarga!.fotoUrl,
-                          ),
-                          backgroundColor: Colors.grey[200],
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.check_circle,
-                                    color: Colors.orange,
-                                    size: 16,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Text(
-                                    'Terpilih',
-                                    style: TextStyle(
-                                      color: Colors.orange,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _selectedWarga!.nama,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.textBlack,
-                                ),
-                              ),
-                              Text(
-                                'NIK: ${_selectedWarga!.nik}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppTheme.textGrey,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, color: Colors.orange),
-                          onPressed: () {
-                            setState(() {
-                              _selectedWarga = null;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 16),
-
-                // List Warga
-                Text(
-                  'Warga Aktif (${activeWarga.length})',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppTheme.textGrey,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                if (activeWarga.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardWhite,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'Tidak ada warga aktif',
-                        style: TextStyle(color: AppTheme.textGrey),
-                      ),
-                    ),
-                  )
+                  _buildSelectedWargaCard()
                 else
-                  ...activeWarga.map((warga) => _buildWargaItem(warga)),
+                  // LIST PILIHAN WARGA
+                  Container(
+                    height:
+                        200, // Batasi tinggi list agar tidak memanjangkan halaman
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: filteredWarga.isEmpty
+                        ? const Center(child: Text("Tidak ada warga aktif"))
+                        : ListView.builder(
+                            itemCount: filteredWarga.length,
+                            itemBuilder: (context, index) {
+                              final w = filteredWarga[index];
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  backgroundImage: NetworkImage(w.fotoUrl),
+                                ),
+                                title: Text(w.nama),
+                                subtitle: Text(w.nik),
+                                onTap: () => setState(() => _selectedWarga = w),
+                              );
+                            },
+                          ),
+                  ),
 
                 const SizedBox(height: 24),
 
-                // Form Input
+                // FORM MUTASI (Hanya muncul jika warga sudah dipilih)
                 if (_selectedWarga != null) ...[
+                  const Divider(thickness: 2),
+                  const SizedBox(height: 10),
                   Text(
-                    'Detail Mutasi Keluar',
+                    'Detail Mutasi',
                     style: AppTheme.statTitle(
                       AppTheme.textBlack,
                     ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 16),
 
-                  // Tanggal Keluar
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardWhite,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x1A000000),
-                          offset: Offset(0, 2),
-                          blurRadius: 4,
-                        ),
-                      ],
+                  // Input Tanggal
+                  ListTile(
+                    tileColor: AppTheme.cardWhite,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.calendar_today,
-                        color: AppTheme.primaryBlue,
-                      ),
-                      title: const Text(
-                        'Tanggal Keluar',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.textGrey,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${_tanggalKeluar.day}/${_tanggalKeluar.month}/${_tanggalKeluar.year}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textBlack,
-                        ),
-                      ),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: _pilihTanggal,
+                    leading: const Icon(
+                      Icons.calendar_today,
+                      color: AppTheme.primaryBlue,
                     ),
+                    title: const Text("Tanggal Keluar"),
+                    subtitle: Text(
+                      "${_tanggalKeluar.day}/${_tanggalKeluar.month}/${_tanggalKeluar.year}",
+                    ),
+                    trailing: const Icon(Icons.edit, size: 16),
+                    onTap: _pilihTanggal,
                   ),
                   const SizedBox(height: 16),
 
-                  // Alasan
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardWhite,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x1A000000),
-                          offset: Offset(0, 2),
-                          blurRadius: 4,
-                        ),
-                      ],
-                    ),
-                    child: TextField(
-                      controller: _alasanController,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: 'Alasan Mutasi Keluar',
-                        labelStyle: const TextStyle(color: AppTheme.accentBlue),
-                        hintText:
-                            'Contoh: Pindah alamat, meninggal dunia, dll.',
-                        hintStyle: const TextStyle(
-                          color: AppTheme.textGrey,
-                          fontSize: 13,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.all(16),
+                  // Input Alasan
+                  TextField(
+                    controller: _alasanController,
+                    maxLines: 3,
+                    decoration: AppTheme.textFieldDecoration(
+                      labelText: "Alasan Mutasi (Wajib)",
+                      prefixIcon: const Icon(
+                        Icons.note,
+                        color: AppTheme.accentBlue,
                       ),
                     ),
                   ),
                   const SizedBox(height: 24),
 
-                  // Submit Button
+                  // Tombol Proses
                   SizedBox(
                     height: 50,
                     child: ElevatedButton(
@@ -453,31 +330,18 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
                         backgroundColor: Colors.orange,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        elevation: 0,
                       ),
                       child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
+                          ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
-                              'Proses Mutasi Keluar',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              "PROSES MUTASI KELUAR",
+                              style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                     ),
                   ),
                 ],
-
-                const SizedBox(height: 32),
               ],
             ),
           );
@@ -486,94 +350,39 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
     );
   }
 
-  Widget _buildWargaItem(WargaModel warga) {
-    final isSelected = _selectedWarga?.id == warga.id;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedWarga = warga;
-        });
-        // Scroll ke atas untuk melihat form
-        Future.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) {
-            Scrollable.ensureVisible(
-              context,
-              duration: const Duration(milliseconds: 300),
-            );
-          }
-        });
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.orange.withValues(alpha: 0.1)
-              : AppTheme.cardWhite,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? Colors.orange : Colors.transparent,
-            width: isSelected ? 2 : 0,
+  Widget _buildSelectedWargaCard() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.orange.withOpacity(0.05),
+        border: Border.all(color: Colors.orange),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(backgroundImage: NetworkImage(_selectedWarga!.fotoUrl)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _selectedWarga!.nama,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  "NIK: ${_selectedWarga!.nik}",
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1A000000),
-              offset: Offset(0, 2),
-              blurRadius: 4,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 25,
-              backgroundImage: NetworkImage(warga.fotoUrl),
-              backgroundColor: Colors.grey[200],
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    warga.nama,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? Colors.orange : AppTheme.textBlack,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'NIK: ${warga.nik}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textGrey,
-                    ),
-                  ),
-                  Text(
-                    '${warga.alamat}, RT ${warga.rt}/RW ${warga.rw}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textGrey,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            if (isSelected)
-              const Icon(Icons.check_circle, color: Colors.orange, size: 24)
-            else
-              const Icon(
-                Icons.radio_button_unchecked,
-                color: AppTheme.accentBlue,
-                size: 24,
-              ),
-          ],
-        ),
+          IconButton(
+            icon: const Icon(Icons.close, color: Colors.red),
+            onPressed: () =>
+                setState(() => _selectedWarga = null), // Batal pilih
+          ),
+        ],
       ),
     );
   }
