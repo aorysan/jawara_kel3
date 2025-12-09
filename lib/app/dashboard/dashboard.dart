@@ -10,6 +10,7 @@ import '../../auth_gate.dart';
 import '../../view_models/dashboard_viewmodel.dart';
 import '../../utils/formatters.dart';
 import '../../models/dashboard_model.dart';
+import '../../utils/auth_helper.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -20,6 +21,7 @@ class AdminDashboard extends StatefulWidget {
 
 class _DashboardState extends State<AdminDashboard> {
   Future<void> _handleLogout() async {
+    AuthHelper.clearCache();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

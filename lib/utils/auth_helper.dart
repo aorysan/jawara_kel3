@@ -3,8 +3,56 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 class AuthHelper {
-  /// Mendapatkan role dari user yang sedang login
+  // Cache untuk menyimpan role user
+  static String? _cachedRole;
+  static String? _cachedUserId;
+
+  /// Initialize dan cache role user saat login
+  static Future<void> initializeUserPermissions() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _cachedRole = null;
+      _cachedUserId = null;
+      return;
+    }
+
+    _cachedUserId = user.uid;
+
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      if (doc.exists) {
+        _cachedRole = doc.data()?['role'] ?? 'warga';
+        debugPrint('User permissions initialized: $_cachedRole');
+      } else {
+        _cachedRole = 'warga';
+      }
+    } catch (e) {
+      debugPrint('Error initializing user permissions: $e');
+      _cachedRole = 'warga';
+    }
+  }
+
+  /// Clear cache saat logout
+  static void clearCache() {
+    _cachedRole = null;
+    _cachedUserId = null;
+  }
+
+  /// Mendapatkan role dari user yang sedang login (dari cache jika tersedia)
   static Future<String> getUserRole() async {
+    // Jika sudah ada di cache dan user sama, return cache
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser != null &&
+        _cachedRole != null &&
+        _cachedUserId == currentUser.uid) {
+      return _cachedRole!;
+    }
+
+    // Jika tidak ada cache atau user berubah, fetch dari Firebase
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return 'warga';
 
@@ -15,7 +63,9 @@ class AuthHelper {
           .get();
 
       if (doc.exists) {
-        return doc.data()?['role'] ?? 'warga';
+        _cachedRole = doc.data()?['role'] ?? 'warga';
+        _cachedUserId = user.uid;
+        return _cachedRole!;
       }
     } catch (e) {
       debugPrint('Error getting user role: $e');
@@ -24,19 +74,39 @@ class AuthHelper {
     return 'warga';
   }
 
+  /// Get role synchronously dari cache (return null jika belum di-cache)
+  static String? getCachedRole() {
+    return _cachedRole;
+  }
+
   /// Cek apakah user adalah admin
+  static bool isAdminSync() {
+    final role = _cachedRole ?? 'warga';
+    return role == 'admin';
+  }
+
   static Future<bool> isAdmin() async {
     final role = await getUserRole();
     return role == 'admin';
   }
 
   /// Cek apakah user bisa akses fitur admin (tambah data, dll)
+  static bool canAccessAdminFeaturesSync() {
+    final role = _cachedRole ?? 'warga';
+    return role != 'warga';
+  }
+
   static Future<bool> canAccessAdminFeatures() async {
     final role = await getUserRole();
     return role != 'warga';
   }
 
   /// Cek apakah user bisa tambah data warga
+  static bool canAddWargaSync() {
+    final role = _cachedRole ?? 'warga';
+    return role == 'admin' || role == 'rt' || role == 'rw';
+  }
+
   static Future<bool> canAddWarga() async {
     final role = await getUserRole();
     // Hanya admin, rt, rw yang bisa tambah data warga
@@ -44,6 +114,11 @@ class AuthHelper {
   }
 
   /// Cek apakah user bisa input pembayaran
+  static bool canInputPembayaranSync() {
+    final role = _cachedRole ?? 'warga';
+    return role == 'admin' || role == 'bendahara';
+  }
+
   static Future<bool> canInputPembayaran() async {
     final role = await getUserRole();
     // Hanya admin dan bendahara yang bisa input pembayaran

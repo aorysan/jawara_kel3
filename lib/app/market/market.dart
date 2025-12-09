@@ -11,6 +11,7 @@ import '../../auth_gate.dart';
 import '../../view_models/market_viewmodel.dart';
 import '../../models/marketplace_model.dart';
 import '../../utils/formatters.dart';
+import '../../utils/auth_helper.dart';
 import 'product_detail.dart';
 
 class Market extends StatefulWidget {
@@ -33,6 +34,7 @@ class _MarketState extends State<Market> {
   }
 
   Future<void> _handleLogout() async {
+    AuthHelper.clearCache();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

@@ -151,7 +151,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
                     const SizedBox(height: 16),
 
                     DropdownButtonFormField<String>(
-                      value: _selectedGender,
+                      initialValue: _selectedGender,
                       decoration: InputDecoration(
                         labelText: 'Jenis Kelamin',
                         prefixIcon: const Icon(

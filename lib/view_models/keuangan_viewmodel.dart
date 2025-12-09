@@ -33,7 +33,7 @@ class KeuanganViewModel extends ChangeNotifier {
       final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
-        print('DEBUG KeuanganViewModel - User Role: $_userRole, canManageKeuangan: $canManageKeuangan');
+        debugPrint('DEBUG KeuanganViewModel - User Role: $_userRole, canManageKeuangan: $canManageKeuangan');
         notifyListeners();
       }
     }
@@ -114,13 +114,13 @@ class KeuanganViewModel extends ChangeNotifier {
   int calculateTotalPemasukan(List<KeuanganModel> allData) {
     return allData
         .where((item) => item.status == 'lunas')
-        .fold(0, (sum, item) => sum + item.nominal);
+        .fold(0, (jumlah, item) => jumlah + item.nominal);
   }
 
   int calculateTotalTunggakan(List<KeuanganModel> allData) {
     return allData
         .where((item) => item.status == 'pending')
-        .fold(0, (sum, item) => sum + item.nominal);
+        .fold(0, (jumlah, item) => jumlah + item.nominal);
   }
 
   int countPendingTransactions(List<KeuanganModel> allData) {

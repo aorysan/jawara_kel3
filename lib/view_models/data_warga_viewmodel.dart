@@ -34,7 +34,7 @@ class DataWargaViewModel extends ChangeNotifier {
       final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
-        print('DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga');
+        debugPrint('DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga');
         notifyListeners();
       }
     }
