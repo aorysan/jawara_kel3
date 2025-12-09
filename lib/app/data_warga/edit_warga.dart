@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
+import 'package:jawara_kel3/app/theme/app_theme.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
 
@@ -22,21 +22,38 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
   late String _selectedGender;
 
+  // Untuk fitur Angkat Jabatan (Admin Only)
+  String _selectedRole = 'warga';
+  bool _isAdmin = false;
+
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
+    // Isi controller dengan data lama
     _namaController = TextEditingController(text: widget.warga.nama);
     _nikController = TextEditingController(text: widget.warga.nik);
     _alamatController = TextEditingController(text: widget.warga.alamat);
     _rtController = TextEditingController(text: widget.warga.rt);
     _rwController = TextEditingController(text: widget.warga.rw);
 
+    // Set gender (default Laki-laki jika kosong)
     _selectedGender = (widget.warga.jenisKelamin.isNotEmpty)
         ? widget.warga.jenisKelamin
         : 'Laki-laki';
+
+    // Cek apakah user yang login adalah Admin (untuk fitur angkat jabatan)
+    // Kita gunakan addPostFrameCallback agar aman akses context/provider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewModel = context.read<DataWargaViewModel>();
+      setState(() {
+        _isAdmin = viewModel.userRole == 'admin';
+        // Idealnya kita load role user ini dari DB, tapi untuk simpelnya default 'warga'
+        // atau Admin set ulang.
+      });
+    });
   }
 
   @override
@@ -67,6 +84,10 @@ class _EditWargaPageState extends State<EditWargaPage> {
         rt: _rtController.text,
         rw: _rwController.text,
         jenisKelamin: _selectedGender,
+        uidAkun: widget
+            .warga
+            .uidAkun, // Penting untuk update role di collection users
+        role: _selectedRole, // Role baru (jika diubah admin)
       );
 
       if (!mounted) return;
@@ -112,11 +133,21 @@ class _EditWargaPageState extends State<EditWargaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Foto Profil (Read-only sementara)
               Center(
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundImage: NetworkImage(widget.warga.fotoUrl),
-                  backgroundColor: Colors.grey[200],
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 50,
+                      backgroundImage: NetworkImage(widget.warga.fotoUrl),
+                      backgroundColor: Colors.grey[200],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "(Foto digenerate otomatis)",
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),
@@ -150,26 +181,15 @@ class _EditWargaPageState extends State<EditWargaPage> {
                     ),
                     const SizedBox(height: 16),
 
+                    // Dropdown Gender
                     DropdownButtonFormField<String>(
                       initialValue: _selectedGender,
-                      decoration: InputDecoration(
+                      decoration: AppTheme.textFieldDecoration(
                         labelText: 'Jenis Kelamin',
                         prefixIcon: const Icon(
                           Icons.wc,
                           color: AppTheme.accentBlue,
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppTheme.primaryBlue,
-                            width: 2,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -202,7 +222,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
                           child: _buildTextField(
                             controller: _rtController,
                             label: 'RT',
-                            icon: Icons.location_on,
+                            icon: Icons.map,
                             isNumber: true,
                           ),
                         ),
@@ -220,8 +240,85 @@ class _EditWargaPageState extends State<EditWargaPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
 
+              // --- FITUR PROMOSI JABATAN (HANYA ADMIN) ---
+              if (_isAdmin) ...[
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.blue.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: const [
+                          Icon(Icons.security, color: Colors.blue),
+                          SizedBox(width: 8),
+                          Text(
+                            "Area Admin: Angkat Jabatan",
+                            style: TextStyle(
+                              color: Colors.blue,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        "Ubah peran warga ini dalam aplikasi:",
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedRole,
+                        decoration: AppTheme.textFieldDecoration(
+                          labelText: 'Jabatan / Role',
+                          prefixIcon: const Icon(
+                            Icons.admin_panel_settings,
+                            color: AppTheme.accentBlue,
+                          ),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'warga',
+                            child: Text('Warga Biasa'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'rt',
+                            child: Text('Ketua RT'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'rw',
+                            child: Text('Ketua RW'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'bendahara',
+                            child: Text('Bendahara'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'sekretaris',
+                            child: Text('Sekretaris'),
+                          ),
+                        ],
+                        onChanged: (val) =>
+                            setState(() => _selectedRole = val!),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // ------------------------------------------
+              const SizedBox(height: 32),
+
+              // Tombol Simpan
               SizedBox(
                 height: 50,
                 child: ElevatedButton(
@@ -254,6 +351,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
               ),
               const SizedBox(height: 16),
 
+              // Tombol Batal
               SizedBox(
                 height: 50,
                 child: OutlinedButton(
@@ -282,6 +380,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
     );
   }
 
+  // Widget Helper Input Field
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
@@ -291,16 +390,9 @@ class _EditWargaPageState extends State<EditWargaPage> {
     return TextFormField(
       controller: controller,
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      decoration: InputDecoration(
+      decoration: AppTheme.textFieldDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: AppTheme.accentBlue),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
-        ),
-        filled: true,
-        fillColor: Colors.white,
       ),
       validator: (value) {
         if (value == null || value.isEmpty) {

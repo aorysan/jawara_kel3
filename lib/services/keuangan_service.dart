@@ -5,7 +5,7 @@ class KeuanganService {
   final CollectionReference _keuanganRef = FirebaseFirestore.instance
       .collection('keuangan_iuran');
 
-  // 1. CREATE: Input Pembayaran Baru
+  // 1. CREATE: Input Pembayaran Iuran (Spesifik Warga)
   Future<void> bayarIuran({
     required String wargaId,
     required String namaWarga,
@@ -17,21 +17,50 @@ class KeuanganService {
       await _keuanganRef.add({
         'warga_id': wargaId,
         'nama_pembayar': namaWarga,
+        'judul': namaWarga, // Judul disamakan dengan nama untuk iuran
+        'jenis': 'pemasukan', // Default pemasukan
+        'kategori': 'iuran', // Default kategori
         'bulan': bulan,
         'nominal': nominal,
         'metode_bayar': metode,
         'status': 'pending', // Default pending, nunggu admin confirm
-        'tanggal_bayar': FieldValue.serverTimestamp(), // Waktu server
+        'tanggal_bayar': FieldValue.serverTimestamp(),
       });
     } catch (e) {
       throw Exception('Gagal input pembayaran: $e');
     }
   }
 
-  // 2. READ: Ambil semua history transaksi (Diurutkan dari yg terbaru)
+  // 2. CREATE: Catat Transaksi Umum (Bisa Pengeluaran/Pemasukan Manual)
+  // Ini method yang dipanggil oleh KeuanganViewModel tadi
+  Future<void> catatTransaksi({
+    required String judul,
+    required String jenis, // 'pemasukan' atau 'pengeluaran'
+    required int nominal,
+    required String kategori,
+  }) async {
+    try {
+      await _keuanganRef.add({
+        'judul': judul,
+        'nama_pembayar':
+            judul, // Isi nama_pembayar dengan judul agar tidak null di Model
+        'jenis': jenis,
+        'kategori': kategori,
+        'nominal': nominal,
+        'status': 'lunas', // Admin input biasanya langsung lunas
+        'metode_bayar': 'tunai',
+        'bulan': '-',
+        'tanggal_bayar': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Gagal mencatat transaksi: $e');
+    }
+  }
+
+  // 3. READ: Ambil semua history transaksi
   Stream<List<KeuanganModel>> getTransaksiList() {
     return _keuanganRef
-        .orderBy('tanggal_bayar', descending: true) // Yang baru di atas
+        .orderBy('tanggal_bayar', descending: true)
         .snapshots()
         .map((snapshot) {
           return snapshot.docs.map((doc) {
@@ -43,7 +72,7 @@ class KeuanganService {
         });
   }
 
-  // 3. UPDATE: Konfirmasi Pembayaran (Fitur Admin)
+  // 4. UPDATE: Konfirmasi Pembayaran
   Future<void> konfirmasiPembayaran(String docId) async {
     await _keuanganRef.doc(docId).update({'status': 'lunas'});
   }

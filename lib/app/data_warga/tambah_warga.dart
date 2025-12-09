@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
+import 'package:jawara_kel3/app/theme/app_theme.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 
 class TambahWargaPage extends StatefulWidget {
@@ -44,6 +44,8 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
 
     try {
       final viewModel = context.read<DataWargaViewModel>();
+
+      // Panggil fungsi tambah di ViewModel
       await viewModel.tambahWarga(
         nama: _namaController.text,
         nik: _nikController.text,
@@ -56,17 +58,21 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
       );
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Data berhasil disimpan ke Database!'),
+          content: Text('Data berhasil disimpan'),
           backgroundColor: Colors.green,
         ),
       );
-      Navigator.pop(context);
+
+      Navigator.pop(context); // Kembali ke halaman list
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal: $e'), backgroundColor: Colors.red),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal: $e'), backgroundColor: Colors.red),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -93,16 +99,22 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
               _buildField(_nikController, 'NIK', Icons.badge, isNumber: true),
               const SizedBox(height: 16),
 
+              // Bagian Data Keluarga & Login (Highlight Orange)
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
+                  color: Colors.orange.withValues(
+                    alpha: 0.1,
+                  ), // Gunakan withOpacity agar aman di versi Flutter lama/baru
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.orange.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Column(
                   children: [
                     const Text(
-                      "Data Keluarga & Login",
+                      "Data Keluarga & Akun",
                       style: TextStyle(
                         color: Colors.orange,
                         fontWeight: FontWeight.bold,
@@ -118,8 +130,9 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
                     const SizedBox(height: 16),
                     _buildField(
                       _emailController,
-                      'Email (Untuk Login)',
+                      'Email (Untuk Login Warga)',
                       Icons.email,
+                      keyboardType: TextInputType.emailAddress,
                     ),
                   ],
                 ),
@@ -128,6 +141,8 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
               const SizedBox(height: 16),
               _buildField(_alamatController, 'Alamat', Icons.home),
               const SizedBox(height: 16),
+
+              // Baris RT/RW
               Row(
                 children: [
                   Expanded(
@@ -168,6 +183,7 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
               ),
               const SizedBox(height: 24),
 
+              // Tombol Simpan
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -175,14 +191,18 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
                   onPressed: _isLoading ? null : _simpanData,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryBlue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : const Text(
-                          'SIMPAN',
+                          'SIMPAN DATA',
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
+                            fontSize: 16,
                           ),
                         ),
                 ),
@@ -194,15 +214,19 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
     );
   }
 
+  // Widget Helper untuk Input Field
   Widget _buildField(
     TextEditingController ctrl,
     String label,
     IconData icon, {
     bool isNumber = false,
+    TextInputType? keyboardType,
   }) {
     return TextFormField(
       controller: ctrl,
-      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+      keyboardType:
+          keyboardType ??
+          (isNumber ? TextInputType.number : TextInputType.text),
       decoration: AppTheme.textFieldDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: AppTheme.accentBlue),
