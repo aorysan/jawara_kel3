@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/view_models/riwayat_viewmodel.dart';
+import 'package:kampung_ku/view_models/riwayat_viewmodel.dart';
 
 void main() {
   group('RiwayatViewModel Unit Test -', () {

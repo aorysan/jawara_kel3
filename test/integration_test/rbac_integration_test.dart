@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/app/data_warga/data_warga.dart';
-import 'package:jawara_kel3/view_models/data_warga_viewmodel.dart';
+import 'package:kampung_ku/app/data_warga/data_warga.dart';
+import 'package:kampung_ku/view_models/data_warga_viewmodel.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import './mock.dart';
