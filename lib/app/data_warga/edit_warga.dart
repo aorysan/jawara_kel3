@@ -35,7 +35,6 @@ class _EditWargaPageState extends State<EditWargaPage> {
     _rtController = TextEditingController(text: widget.warga.rt);
     _rwController = TextEditingController(text: widget.warga.rw);
 
-    // Pastikan gender tidak kosong, default ke Laki-laki
     _selectedGender = (widget.warga.jenisKelamin.isNotEmpty)
         ? widget.warga.jenisKelamin
         : 'Laki-laki';
@@ -164,8 +163,6 @@ class _EditWargaPageState extends State<EditWargaPage> {
 
                     // Dropdown Gender
                     DropdownButtonFormField<String>(
-                      value: _selectedGender,
-                      decoration: AppTheme.textFieldDecoration(
                         labelText: 'Jenis Kelamin',
                         prefixIcon: const Icon(
                           Icons.wc,

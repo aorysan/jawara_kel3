@@ -10,6 +10,7 @@ import '../../auth_gate.dart';
 import '../../view_models/dashboard_viewmodel.dart';
 import '../../utils/formatters.dart';
 import '../../models/dashboard_model.dart';
+import '../../utils/auth_helper.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -32,10 +33,6 @@ class _DashboardState extends State<AdminDashboard> {
   // -----------------------------------
 
   Future<void> _handleLogout() async {
-    // Panggil logout dari ViewModel agar data dibersihkan
-    final viewModel = context.read<DashboardViewModel>();
-    await viewModel.logout();
-
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (context) => const AuthGate()),

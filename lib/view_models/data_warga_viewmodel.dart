@@ -20,7 +20,6 @@ class DataWargaViewModel extends ChangeNotifier {
   String _userRole = 'warga';
   String get userRole => _userRole;
 
-  // LOGIC AKSES (RBAC)
   // Hanya Sekretaris dan Admin yang bisa manage warga (tambah, edit, mutasi)
   // RT, RW, Bendahara hanya bisa melihat
   bool get canManageWarga => ['sekretaris', 'admin'].contains(_userRole);
@@ -32,30 +31,16 @@ class DataWargaViewModel extends ChangeNotifier {
   // --- PERBAIKAN UTAMA: UBAH JADI PUBLIC (Hapus underscore _) ---
   Future<void> fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
-
-    // 1. Handle jika Null
-    if (uid == null) {
-      _userRole = 'warga';
-      notifyListeners();
-      return; // Stop di sini
-    }
-
-    // 2. Jika kode sampai sini, Dart tahu uid PASTI tidak null.
-    // Jadi langsung saja pakai try-catch tanpa if lagi.
-    try {
+    if (uid != null) {
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .get();
-
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
-
-        if (kDebugMode) {
-          print(
-            'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
-          );
-        }
+        debugPrint(
+          'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
+        );
         notifyListeners();
       }
     } catch (e) {
@@ -199,10 +184,12 @@ class DataWargaViewModel extends ChangeNotifier {
     // Filter RT/RW
     if (_selectedFilter != 'Semua') {
       filtered = filtered.where((w) {
-        if (_selectedFilter.startsWith('RT '))
+        if (_selectedFilter.startsWith('RT ')) {
           return w.rt == _selectedFilter.replaceFirst('RT ', '');
-        if (_selectedFilter.startsWith('RW '))
+        }
+        if (_selectedFilter.startsWith('RW ')) {
           return w.rw == _selectedFilter.replaceFirst('RW ', '');
+        }
         return true;
       }).toList();
     }

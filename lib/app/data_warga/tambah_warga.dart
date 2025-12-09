@@ -164,9 +164,8 @@ class _TambahWargaPageState extends State<TambahWargaPage> {
               ),
               const SizedBox(height: 16),
 
-              // Dropdown Gender
               DropdownButtonFormField<String>(
-                value: _selectedGender,
+                initialValue: _selectedGender,
                 decoration: AppTheme.textFieldDecoration(
                   labelText: 'Jenis Kelamin',
                   prefixIcon: const Icon(Icons.wc, color: AppTheme.accentBlue),

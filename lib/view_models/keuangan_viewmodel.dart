@@ -18,10 +18,11 @@ class KeuanganViewModel extends ChangeNotifier {
 
   String _userRole = 'warga';
   String get userRole => _userRole;
-  
+
   // RT, RW, Bendahara dan Admin dapat manage keuangan (tambah transaksi, verifikasi)
   // Sekretaris TIDAK bisa manage keuangan, hanya melihat (tidak ada tombol input & verifikasi)
-  bool get canManageKeuangan => ['rt', 'rw', 'bendahara', 'admin'].contains(_userRole);
+  bool get canManageKeuangan =>
+      ['rt', 'rw', 'bendahara', 'admin'].contains(_userRole);
 
   KeuanganViewModel() {
     _fetchUserRole();
@@ -30,10 +31,15 @@ class KeuanganViewModel extends ChangeNotifier {
   Future<void> _fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
     if (uid != null) {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
-        print('DEBUG KeuanganViewModel - User Role: $_userRole, canManageKeuangan: $canManageKeuangan');
+        debugPrint(
+          'DEBUG KeuanganViewModel - User Role: $_userRole, canManageKeuangan: $canManageKeuangan',
+        );
         notifyListeners();
       }
     }
@@ -56,31 +62,36 @@ class KeuanganViewModel extends ChangeNotifier {
 
     final userEmail = _auth.currentUser?.email;
 
-    return _wargaService.getWargaList().asyncMap((wargaList) async {
-      List<String> familyNames = [];
-      if (userEmail != null) {
-        try {
-          final myData = wargaList.firstWhere((w) => w.email.toLowerCase() == userEmail.toLowerCase());
-          if (myData.noKK.isNotEmpty) {
-             familyNames = wargaList
-              .where((w) => w.noKK == myData.noKK)
-              .map((w) => w.nama.toLowerCase())
-              .toList();
-          } else {
-            familyNames = [myData.nama.toLowerCase()];
+    return _wargaService
+        .getWargaList()
+        .asyncMap((wargaList) async {
+          List<String> familyNames = [];
+          if (userEmail != null) {
+            try {
+              final myData = wargaList.firstWhere(
+                (w) => w.email.toLowerCase() == userEmail.toLowerCase(),
+              );
+              if (myData.noKK.isNotEmpty) {
+                familyNames = wargaList
+                    .where((w) => w.noKK == myData.noKK)
+                    .map((w) => w.nama.toLowerCase())
+                    .toList();
+              } else {
+                familyNames = [myData.nama.toLowerCase()];
+              }
+            } catch (_) {}
           }
-        } catch (_) {}
-      }
-      return familyNames;
-    }).asyncExpand((familyNames) {
-      return _keuanganService.getTransaksiList().map((transaksiList) {
-        if (familyNames.isEmpty) return transaksiList;
+          return familyNames;
+        })
+        .asyncExpand((familyNames) {
+          return _keuanganService.getTransaksiList().map((transaksiList) {
+            if (familyNames.isEmpty) return transaksiList;
 
-        return transaksiList.where((transaksi) {
-          return familyNames.contains(transaksi.namaWarga.toLowerCase());
-        }).toList();
-      });
-    });
+            return transaksiList.where((transaksi) {
+              return familyNames.contains(transaksi.namaWarga.toLowerCase());
+            }).toList();
+          });
+        });
   }
 
   Future<void> bayarIuran({
@@ -114,13 +125,13 @@ class KeuanganViewModel extends ChangeNotifier {
   int calculateTotalPemasukan(List<KeuanganModel> allData) {
     return allData
         .where((item) => item.status == 'lunas')
-        .fold(0, (sum, item) => sum + item.nominal);
+        .fold(0, (jumlah, item) => jumlah + item.nominal);
   }
 
   int calculateTotalTunggakan(List<KeuanganModel> allData) {
     return allData
         .where((item) => item.status == 'pending')
-        .fold(0, (sum, item) => sum + item.nominal);
+        .fold(0, (jumlah, item) => jumlah + item.nominal);
   }
 
   int countPendingTransactions(List<KeuanganModel> allData) {
