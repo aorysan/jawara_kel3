@@ -30,7 +30,7 @@ class _LandingPageState extends State<LandingPage> {
         PageViewModel(
           title: "Selamat Datang",
           body:
-              "di RT/RW Manager - Aplikasi pengelolaan data warga, iuran, dan kegiatan RT/RW yang mudah dan efisien.",
+              "di KampungKu - Aplikasi pengelolaan data warga, iuran, dan kegiatan RT/RW yang mudah dan efisien.",
           image: _buildImage(Icons.home_work, AppTheme.primaryBlue),
           decoration: _getPageDecoration(),
         ),
@@ -69,7 +69,7 @@ class _LandingPageState extends State<LandingPage> {
         PageViewModel(
           title: "Siap Dimulai!",
           body:
-              "Semua fitur sudah siap digunakan. Mari mulai kelola RT/RW Anda dengan lebih efisien!",
+              "Semua fitur sudah siap digunakan. Mari mulai!",
           image: _buildImage(Icons.rocket_launch_rounded, AppTheme.accentBlue),
           decoration: _getPageDecoration(),
         ),

@@ -173,16 +173,16 @@ class _DataWargaPageState extends State<DataWargaPage>
                       )),
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 1,
             onTap: (index) => AppTheme.handlePageNavigation(
               context: context,
               index: index,
               currentPageIndex: 1,
               setIndex: (i) => viewModel.setCurrentIndex(i),
               getPage: (i) => i == 2
-                  ? const Keuangan()
-                  : i == 3
                   ? const Market()
+                  : i == 3
+                  ? const Keuangan()
                   : const Riwayat(),
             ),
           ),

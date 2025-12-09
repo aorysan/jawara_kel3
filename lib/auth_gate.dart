@@ -5,6 +5,7 @@ import 'package:jawara_kel3/app/dashboard/dashboard.dart';
 import 'package:jawara_kel3/utils/auth_helper.dart';
 
 import 'app/auth/login.dart';
+import 'app/landing_page/landing_page.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -58,7 +59,7 @@ class AuthGate extends StatelessWidget {
         } else {
           // Clear cache saat logout
           AuthHelper.clearCache();
-          return const LoginPage();
+          return const LandingPage();
         }
       },
     );
