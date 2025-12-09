@@ -20,6 +20,7 @@ class DataWargaViewModel extends ChangeNotifier {
   String _userRole = 'warga';
   String get userRole => _userRole;
 
+  // LOGIC AKSES (RBAC)
   // Hanya Sekretaris dan Admin yang bisa manage warga (tambah, edit, mutasi)
   // RT, RW, Bendahara hanya bisa melihat
   bool get canManageWarga => ['sekretaris', 'admin'].contains(_userRole);
@@ -28,26 +29,39 @@ class DataWargaViewModel extends ChangeNotifier {
     fetchUserRole(); // Panggil saat inisialisasi
   }
 
-  // --- PERBAIKAN UTAMA: UBAH JADI PUBLIC (Hapus underscore _) ---
+  // --- REFRESH ROLE ---
   Future<void> fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
-    if (uid != null) {
+
+    // Reset ke default jika logout
+    if (uid == null) {
+      _userRole = 'warga';
+      notifyListeners();
+      return;
+    }
+
+    try {
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .get();
+
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
-        debugPrint(
-          'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
-        );
+
+        if (kDebugMode) {
+          print(
+            'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
+          );
+        }
         notifyListeners();
       }
     } catch (e) {
-      print("Error fetch role: $e");
+      if (kDebugMode) {
+        print("Error fetch role: $e");
+      }
     }
   }
-  // -------------------------------------------------------------
 
   void setCurrentIndex(int index) {
     _currentIndex = index;
@@ -74,10 +88,8 @@ class DataWargaViewModel extends ChangeNotifier {
     }
 
     // 2. WARGA BIASA: Hanya bisa lihat data KELUARGANYA SENDIRI
-    // (Logic ini keren banget! Kamu memfilter berdasarkan No KK user yang login)
     return _wargaService.getWargaList().map((allWarga) {
-      if (userEmail == null)
-        return <WargaModel>[]; // Return empty list tipe WargaModel
+      if (userEmail == null) return <WargaModel>[];
       try {
         // Cari data diri sendiri dulu
         final myData = allWarga.firstWhere(
@@ -93,16 +105,12 @@ class DataWargaViewModel extends ChangeNotifier {
         // Kalau punya KK, lihat satu keluarga
         return allWarga.where((w) => w.noKK == myNoKK).toList();
       } catch (e) {
-        // Kalau user tidak ditemukan di data warga (misal admin login tapi role warga),
-        // kembalikan list kosong atau semua (tergantung kebijakan).
-        // Di sini kita return kosong biar aman.
         return <WargaModel>[];
       }
     });
   }
 
   // --- ACTIONS (CRUD) ---
-  // Kita teruskan ke Service
 
   Future<void> tambahWarga({
     required String nama,
@@ -126,6 +134,7 @@ class DataWargaViewModel extends ChangeNotifier {
     );
   }
 
+  // PERBAIKAN: Update Warga sekarang menerima uidAkun dan role
   Future<void> updateWarga({
     required String id,
     required String nama,
@@ -134,6 +143,8 @@ class DataWargaViewModel extends ChangeNotifier {
     required String rt,
     required String rw,
     required String jenisKelamin,
+    required String uidAkun, // Tambahan
+    required String role, // Tambahan
   }) async {
     await _wargaService.updateWarga(
       id: id,
@@ -143,7 +154,10 @@ class DataWargaViewModel extends ChangeNotifier {
       rt: rt,
       rw: rw,
       jenisKelamin: jenisKelamin,
+      uidAkun: uidAkun,
+      newRole: role,
     );
+    notifyListeners(); // Refresh UI jika perlu
   }
 
   Future<void> mutasiKeluar({
@@ -184,23 +198,21 @@ class DataWargaViewModel extends ChangeNotifier {
     // Filter RT/RW
     if (_selectedFilter != 'Semua') {
       filtered = filtered.where((w) {
-        if (_selectedFilter.startsWith('RT ')) {
+        if (_selectedFilter.startsWith('RT '))
           return w.rt == _selectedFilter.replaceFirst('RT ', '');
-        }
-        if (_selectedFilter.startsWith('RW ')) {
+        if (_selectedFilter.startsWith('RW '))
           return w.rw == _selectedFilter.replaceFirst('RW ', '');
-        }
         return true;
       }).toList();
     }
 
     // Filter Search
     if (searchQuery.isNotEmpty) {
+      final query = searchQuery.toLowerCase();
       filtered = filtered
           .where(
             (w) =>
-                w.nama.toLowerCase().contains(searchQuery.toLowerCase()) ||
-                w.nik.contains(searchQuery),
+                w.nama.toLowerCase().contains(query) || w.nik.contains(query),
           )
           .toList();
     }

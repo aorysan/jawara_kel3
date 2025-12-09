@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/warga_model.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../models/warga_model.dart';
 
 class WargaService {
   final CollectionReference _wargaRef = FirebaseFirestore.instance.collection(
@@ -25,7 +25,6 @@ class WargaService {
     FirebaseApp? tempApp;
     try {
       // 1. SETUP: Buat instance Firebase "Cadangan"
-      // Tujuannya agar saat create user baru, Admin yang sedang login TIDAK ikut logout
       FirebaseOptions currentOptions = Firebase.app().options;
       String tempAppName = 'tempApp_${DateTime.now().millisecondsSinceEpoch}';
 
@@ -35,40 +34,36 @@ class WargaService {
       );
 
       // 2. ACTION: Buat Akun di Firebase Auth menggunakan App Cadangan
-      // Password default kita set: '123456'
       UserCredential userCredential =
           await FirebaseAuth.instanceFor(
             app: tempApp,
           ).createUserWithEmailAndPassword(
             email: email,
-            password: 'password', // <--- PASSWORD DEFAULT UNTUK WARGA BARU
+            password: 'password', // Password default
           );
 
       String newUid = userCredential.user!.uid;
 
-      // 3. SIMPAN DATA KE 2 TEMPAT (Batch Write biar aman)
+      // 3. SIMPAN DATA KE 2 TEMPAT (Batch Write)
       WriteBatch batch = FirebaseFirestore.instance.batch();
 
-      // A. Simpan ke collection 'users' (Untuk Role & Login)
+      // A. Simpan ke collection 'users'
       DocumentReference userDoc = _usersRef.doc(newUid);
       batch.set(userDoc, {
         'uid': newUid,
         'email': email,
         'nama_lengkap': nama,
-        'role': 'warga', // Role otomatis Warga
+        'role': 'warga',
         'status_akun': 'aktif',
         'created_at': FieldValue.serverTimestamp(),
       });
 
-      // B. Simpan ke collection 'warga_data' (Data Kependudukan Lengkap)
-      // Kita pakai UID yang sama biar gampang dilacak, atau auto-id juga boleh
-      DocumentReference wargaDoc = _wargaRef
-          .doc(); // Auto ID untuk dokumen warga
-
+      // B. Simpan ke collection 'warga_data'
+      DocumentReference wargaDoc = _wargaRef.doc();
       String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
 
       batch.set(wargaDoc, {
-        'uid_akun': newUid, // Link ke akun loginnya
+        'uid_akun': newUid, // Link ke akun login
         'nama': nama,
         'nik': nik,
         'no_kk': noKK,
@@ -82,13 +77,9 @@ class WargaService {
         'created_at': FieldValue.serverTimestamp(),
       });
 
-      // Eksekusi Simpan
       await batch.commit();
-
-      // 4. CLEANUP: Hapus app cadangan
       await tempApp.delete();
     } catch (e) {
-      // Pastikan app cadangan dihapus kalau error
       if (tempApp != null) await tempApp.delete();
       throw Exception('Gagal menambah warga & akun: $e');
     }
@@ -104,6 +95,7 @@ class WargaService {
     });
   }
 
+  // --- UPDATE WARGA (PROFIL & JABATAN) ---
   Future<void> updateWarga({
     required String id,
     required String nama,
@@ -112,11 +104,16 @@ class WargaService {
     required String rt,
     required String rw,
     required String jenisKelamin,
+    // Parameter Wajib untuk update Role
+    required String uidAkun,
+    required String newRole,
   }) async {
     try {
       String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
+      WriteBatch batch = FirebaseFirestore.instance.batch();
 
-      await _wargaRef.doc(id).update({
+      // 1. Update Profil Warga
+      batch.update(_wargaRef.doc(id), {
         'nama': nama,
         'nik': nik,
         'alamat': alamat,
@@ -126,48 +123,51 @@ class WargaService {
         'foto_ktp_url': dummyFoto,
         'updated_at': FieldValue.serverTimestamp(),
       });
+
+      // 2. Update Role User (Jika UID ada)
+      if (uidAkun.isNotEmpty) {
+        DocumentReference userRef = _usersRef.doc(uidAkun);
+        batch.update(userRef, {
+          'role': newRole,
+          'nama_lengkap': nama, // Update nama di akun juga biar sinkron
+        });
+      }
+
+      await batch.commit();
     } catch (e) {
       throw Exception('Gagal memperbarui data warga: $e');
     }
   }
 
+  // --- MUTASI KELUAR (NONAKTIFKAN WARGA & AKUN) ---
   Future<void> mutasiKeluar({
-    required String id, // ID Dokumen Warga
+    required String id,
     required String alasan,
     required DateTime tanggalKeluar,
   }) async {
     try {
-      // 1. Ambil data warga dulu untuk mencari 'uid_akun'
-      // (Kita butuh tahu akun login mana yang harus dimatikan)
+      // 1. Cari UID Akun dulu
       DocumentSnapshot docSnap = await _wargaRef.doc(id).get();
       if (!docSnap.exists) throw Exception("Data warga tidak ditemukan");
 
       Map<String, dynamic> data = docSnap.data() as Map<String, dynamic>;
-      String? uidAkun =
-          data['uid_akun']; // Field ini tersimpan saat tambahWarga
+      String? uidAkun = data['uid_akun'];
 
-      // 2. Lakukan Batch Update agar atomik (sukses semua atau gagal semua)
       WriteBatch batch = FirebaseFirestore.instance.batch();
 
-      // A. Update Data Warga (Jadi tidak aktif)
+      // A. Update Status Warga
       batch.update(_wargaRef.doc(id), {
-        'status': 'tidak aktif', // Status kependudukan
+        'status': 'tidak aktif',
         'alasan_keluar': alasan,
         'tanggal_keluar': Timestamp.fromDate(tanggalKeluar),
         'updated_at': FieldValue.serverTimestamp(),
       });
 
-      // B. Update Data Akun User (Jadi nonaktif login)
-      if (uidAkun != null) {
-        DocumentReference userRef = FirebaseFirestore.instance
-            .collection('users')
-            .doc(uidAkun);
-        batch.update(userRef, {
-          'status_akun': 'nonaktif', // Flag untuk memblokir login
-        });
+      // B. Matikan Akses Login
+      if (uidAkun != null && uidAkun.isNotEmpty) {
+        batch.update(_usersRef.doc(uidAkun), {'status_akun': 'nonaktif'});
       }
 
-      // Eksekusi
       await batch.commit();
     } catch (e) {
       throw Exception('Gagal melakukan mutasi keluar: $e');

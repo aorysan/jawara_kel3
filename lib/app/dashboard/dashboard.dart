@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-// import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
@@ -10,7 +10,6 @@ import '../../auth_gate.dart';
 import '../../view_models/dashboard_viewmodel.dart';
 import '../../utils/formatters.dart';
 import '../../models/dashboard_model.dart';
-import '../../utils/auth_helper.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -33,6 +32,7 @@ class _DashboardState extends State<AdminDashboard> {
   // -----------------------------------
 
   Future<void> _handleLogout() async {
+    await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (context) => const AuthGate()),
@@ -53,7 +53,6 @@ class _DashboardState extends State<AdminDashboard> {
           backgroundColor: AppTheme.backgroundColor,
 
           // --- 1. APP BAR (KONSISTEN DENGAN KEUANGAN) ---
-          // Menggunakan buildTitleBar agar ukuran icon profil sama persis
           appBar: AppTheme.buildTitleBar(
             title: 'Dashboard',
             onAvatarTap: () {

@@ -1,5 +1,6 @@
 class WargaModel {
   final String id;
+  final String uidAkun; // TAMBAHAN: ID Akun Login Firebase
   final String nama;
   final String nik;
   final String noKK;
@@ -13,6 +14,7 @@ class WargaModel {
 
   WargaModel({
     required this.id,
+    required this.uidAkun, // Wajib diisi (bisa string kosong jika belum ada akun)
     required this.nama,
     required this.nik,
     required this.noKK,
@@ -28,6 +30,8 @@ class WargaModel {
   factory WargaModel.fromMap(Map<String, dynamic> data, String id) {
     return WargaModel(
       id: id,
+      // Ambil uid_akun, jika tidak ada (data lama) kasih string kosong
+      uidAkun: data['uid_akun'] ?? '',
       nama: data['nama'] ?? '',
       nik: data['nik'] ?? '',
       noKK: data['no_kk'] ?? '',
@@ -45,6 +49,7 @@ class WargaModel {
 
   Map<String, dynamic> toMap() {
     return {
+      'uid_akun': uidAkun, // Simpan ke database
       'nama': nama,
       'nik': nik,
       'no_kk': noKK,
