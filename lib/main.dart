@@ -10,7 +10,9 @@ import 'view_models/data_warga_viewmodel.dart';
 import 'view_models/keuangan_viewmodel.dart';
 import 'view_models/market_viewmodel.dart';
 import 'view_models/riwayat_viewmodel.dart';
+import 'view_models/notification_viewmodel.dart';
 import 'services/cloudinary_service.dart';
+import 'services/push_notification_service.dart';
 import 'utils/cloudinary_config.dart';
 
 void main() async {
@@ -27,6 +29,9 @@ void main() async {
     cloudName: CloudinaryConfig.cloudName,
     apiKey: CloudinaryConfig.apiKey,
   );
+
+  // Initialize Push Notifications
+  await PushNotificationService().initializeFCM();
 
   runApp(const MyApp());
 }
@@ -54,6 +59,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => KeuanganViewModel()),
         ChangeNotifierProvider(create: (_) => MarketViewModel()),
         ChangeNotifierProvider(create: (_) => RiwayatViewModel()),
+        ChangeNotifierProvider(create: (_) => NotificationViewModel()),
       ],
       child: MaterialApp(
         title: 'Jawara Mobile',
