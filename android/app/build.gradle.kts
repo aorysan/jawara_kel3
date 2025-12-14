@@ -51,7 +51,7 @@ tasks.register<Copy>("copyDebugApk") {
     include("app-debug.apk")
 }
 
-// Copy AAB to Flutter's expected location
+// Copy AAB to Flutter's expected location so `flutter build appbundle` can find it
 tasks.register<Copy>("copyReleaseBundle") {
     from(layout.buildDirectory.dir("outputs/bundle/release"))
     into(project.rootDir.parentFile.resolve("build/app/outputs/bundle/release"))
