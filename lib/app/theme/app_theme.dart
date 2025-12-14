@@ -319,6 +319,7 @@ class AppTheme {
   static PreferredSize buildTitleBar({
     required String title,
     String? subtitle,
+    String? userRole,
     Widget? avatar,
     double height = 100,
     VoidCallback? onAvatarTap,
@@ -339,6 +340,13 @@ class AppTheme {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(title, style: titleMedium),
+                    if (userRole != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Role: $userRole',
+                        style: const TextStyle(color: accentBlue, fontSize: 12),
+                      ),
+                    ],
                     if (subtitle != null) ...[
                       const SizedBox(height: 4),
                       Text(
@@ -445,7 +453,7 @@ class AppTheme {
         BottomNavigationBarItem(
           backgroundColor: cardWhite,
           icon: const Icon(Icons.history),
-          label: 'Log',
+          label: 'Riwayat',
         ),
       ],
     );

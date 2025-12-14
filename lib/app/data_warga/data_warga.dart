@@ -78,6 +78,7 @@ class _DataWargaPageState extends State<DataWargaPage>
           backgroundColor: AppTheme.backgroundColor,
           appBar: AppTheme.buildTitleBar(
             title: 'Data Warga',
+            userRole: viewModel.userRole,
             onAvatarTap: () {
               AppTheme.showLogoutConfirmation(
                 context: context,
