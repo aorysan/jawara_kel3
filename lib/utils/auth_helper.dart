@@ -125,6 +125,30 @@ class AuthHelper {
     return role == 'admin' || role == 'bendahara';
   }
 
+  /// Akses penuh untuk Log Aktivitas (tambah/ubah/hapus)
+  /// Ijinkan: admin, rt, rw
+  static bool canManageAktivitasSync() {
+    final role = _cachedRole ?? 'warga';
+    return role == 'admin' || role == 'rt' || role == 'rw' || role == 'sekretaris';
+  }
+
+  static Future<bool> canManageAktivitas() async {
+    final role = await getUserRole();
+    return role == 'admin' || role == 'rt' || role == 'rw' || role == 'sekretaris';
+  }
+
+  /// Cek apakah user bisa lihat semua transaksi keuangan
+  /// (admin, bendahara, rt, rw, sekretaris)
+  static bool canViewAllTransactionsSync() {
+    final role = _cachedRole ?? 'warga';
+    return ['admin', 'bendahara', 'rt', 'rw', 'sekretaris'].contains(role);
+  }
+
+  static Future<bool> canViewAllTransactions() async {
+    final role = await getUserRole();
+    return ['admin', 'bendahara', 'rt', 'rw', 'sekretaris'].contains(role);
+  }
+
   /// Mendapatkan UID user yang sedang login
   static String? getCurrentUserId() {
     return FirebaseAuth.instance.currentUser?.uid;

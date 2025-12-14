@@ -27,7 +27,7 @@ class _RiwayatState extends State<Riwayat> {
   void initState() {
     super.initState();
     // Langsung ambil dari cache (sudah di-load saat login)
-    _canAddAktivitas = AuthHelper.isAdminSync();
+    _canAddAktivitas = AuthHelper.canManageAktivitasSync();
   }
 
   Future<void> _handleLogout() async {

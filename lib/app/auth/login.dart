@@ -37,7 +37,7 @@ class _LoginPageState extends State<LoginPage> {
       if (viewModel.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(viewModel.errorMessage!),
+            content: Text("Sandi atau email yang Anda masukkan salah"),
             backgroundColor: Colors.red,
           ),
         );
