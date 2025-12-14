@@ -11,6 +11,8 @@ import '../../auth_gate.dart';
 import '../../view_models/dashboard_viewmodel.dart';
 import '../../utils/formatters.dart';
 import '../../models/dashboard_model.dart';
+import '../../app/notification/notification_badge_icon.dart';
+import '../../app/notification/notification_page.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -54,14 +56,33 @@ class _DashboardState extends State<AdminDashboard> {
           backgroundColor: AppTheme.backgroundColor,
 
           // --- 1. APP BAR (KONSISTEN DENGAN KEUANGAN) ---
-          appBar: AppTheme.buildTitleBar(
-            title: 'Dashboard',
-            onAvatarTap: () {
-              AppTheme.showLogoutConfirmation(
-                context: context,
-                onConfirm: _handleLogout,
-              );
-            },
+          appBar: AppBar(
+            title: const Text('Dashboard'),
+            backgroundColor: Colors.blueAccent,
+            elevation: 0,
+            leading: GestureDetector(
+              onTap: () {
+                AppTheme.showLogoutConfirmation(
+                  context: context,
+                  onConfirm: _handleLogout,
+                );
+              },
+              child: const Padding(
+                padding: EdgeInsets.all(8.0),
+                child: CircleAvatar(
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.person, color: Colors.blueAccent),
+                ),
+              ),
+            ),
+            actions: [
+              NotificationBadgeIcon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationPage()),
+                ),
+              ),
+            ],
           ),
 
           // --- 2. BODY ---
