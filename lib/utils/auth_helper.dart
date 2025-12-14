@@ -129,12 +129,18 @@ class AuthHelper {
   /// Ijinkan: admin, rt, rw
   static bool canManageAktivitasSync() {
     final role = _cachedRole ?? 'warga';
-    return role == 'admin' || role == 'rt' || role == 'rw' || role == 'sekretaris';
+    return role == 'admin' ||
+        role == 'rt' ||
+        role == 'rw' ||
+        role == 'sekretaris';
   }
 
   static Future<bool> canManageAktivitas() async {
     final role = await getUserRole();
-    return role == 'admin' || role == 'rt' || role == 'rw' || role == 'sekretaris';
+    return role == 'admin' ||
+        role == 'rt' ||
+        role == 'rw' ||
+        role == 'sekretaris';
   }
 
   /// Cek apakah user bisa lihat semua transaksi keuangan
