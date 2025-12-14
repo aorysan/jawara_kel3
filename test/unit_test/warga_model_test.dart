@@ -101,7 +101,7 @@ void main() {
       final validKK = {
         'nama': 'Testing KK',
         'nik': '1234567890123456',
-        'noKK': '3578011234567890', // 16 digit KK
+        'no_kk': '3578011234567890', // 16 digit KK
         'alamat': 'Test',
         'rt': '01',
         'rw': '01',

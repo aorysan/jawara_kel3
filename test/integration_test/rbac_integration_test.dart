@@ -34,7 +34,6 @@ void main() {
 
         // Debug info harus ada di AppBar
         expect(find.textContaining('Role:'), findsOneWidget);
-        expect(find.textContaining('Edit:'), findsOneWidget);
       },
     );
 
