@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'dart:io';
 import 'firebase_options.dart';
@@ -10,9 +11,7 @@ import 'view_models/data_warga_viewmodel.dart';
 import 'view_models/keuangan_viewmodel.dart';
 import 'view_models/market_viewmodel.dart';
 import 'view_models/riwayat_viewmodel.dart';
-import 'view_models/notification_viewmodel.dart';
 import 'services/cloudinary_service.dart';
-import 'services/push_notification_service.dart';
 import 'utils/cloudinary_config.dart';
 
 void main() async {
@@ -22,6 +21,7 @@ void main() async {
   // WARNING: Remove this in production!
   HttpOverrides.global = MyHttpOverrides();
 
+  await initializeDateFormatting('id_ID', null);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Initialize Cloudinary
@@ -29,9 +29,6 @@ void main() async {
     cloudName: CloudinaryConfig.cloudName,
     apiKey: CloudinaryConfig.apiKey,
   );
-
-  // Initialize Push Notifications
-  await PushNotificationService().initializeFCM();
 
   runApp(const MyApp());
 }
@@ -59,10 +56,9 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => KeuanganViewModel()),
         ChangeNotifierProvider(create: (_) => MarketViewModel()),
         ChangeNotifierProvider(create: (_) => RiwayatViewModel()),
-        ChangeNotifierProvider(create: (_) => NotificationViewModel()),
       ],
       child: MaterialApp(
-        title: 'Jawara Mobile',
+        title: 'KampungKu',
         theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
         home: const AuthGate(),
       ),
