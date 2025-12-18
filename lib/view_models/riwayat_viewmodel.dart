@@ -13,7 +13,7 @@ class RiwayatViewModel extends ChangeNotifier {
   final WargaService _wargaService = WargaService();
   final AktivitasService _aktivitasService = AktivitasService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  late final StreamSubscription<User?> _authSub;
+  StreamSubscription<User?>? _authSub;
 
   int _currentIndex = 4;
   int get currentIndex => _currentIndex;
@@ -35,14 +35,18 @@ class RiwayatViewModel extends ChangeNotifier {
   final List<String> categories = ['Semua', 'Keuangan', 'Warga', 'Market'];
 
   RiwayatViewModel() {
-    _authSub = _auth.authStateChanges().listen((user) {
-      if (user == null) {
-        _userRole = 'warga';
-        notifyListeners();
-      } else {
-        _fetchUserRole();
-      }
-    });
+    try {
+      _authSub = _auth.authStateChanges().listen((user) {
+        if (user == null) {
+          _userRole = 'warga';
+          notifyListeners();
+        } else {
+          _fetchUserRole();
+        }
+      });
+    } catch (_) {
+      _authSub = null;
+    }
     _fetchUserRole();
   }
 
@@ -188,7 +192,7 @@ class RiwayatViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    _authSub.cancel();
+    _authSub?.cancel();
     super.dispose();
   }
 }

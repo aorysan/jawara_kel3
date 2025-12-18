@@ -10,7 +10,7 @@ class KeuanganViewModel extends ChangeNotifier {
   final KeuanganService _keuanganService = KeuanganService();
   final WargaService _wargaService = WargaService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  late final StreamSubscription<User?> _authSub;
+  StreamSubscription<User?>? _authSub;
 
   bool _showTransaksi = true;
   bool get showTransaksi => _showTransaksi;
@@ -31,14 +31,18 @@ class KeuanganViewModel extends ChangeNotifier {
       ['rt', 'rw', 'bendahara', 'admin'].contains(_userRole);
 
   KeuanganViewModel() {
-    _authSub = _auth.authStateChanges().listen((user) {
-      if (user == null) {
-        _userRole = 'warga';
-        notifyListeners();
-      } else {
-        fetchUserRole();
-      }
-    });
+    try {
+      _authSub = _auth.authStateChanges().listen((user) {
+        if (user == null) {
+          _userRole = 'warga';
+          notifyListeners();
+        } else {
+          fetchUserRole();
+        }
+      });
+    } catch (_) {
+      _authSub = null;
+    }
     fetchUserRole();
   }
 
@@ -246,7 +250,7 @@ class KeuanganViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    _authSub.cancel();
+    _authSub?.cancel();
     super.dispose();
   }
 }

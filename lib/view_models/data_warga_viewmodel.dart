@@ -33,14 +33,19 @@ class DataWargaViewModel extends ChangeNotifier {
     bool fetchRoleOnInit = true,
   }) : _wargaService = wargaService ?? WargaService(),
        _auth = auth ?? FirebaseAuth.instance {
-    _authSub = _auth.authStateChanges().listen((user) {
-      if (user == null) {
-        _userRole = 'warga';
-        notifyListeners();
-      } else {
-        fetchUserRole();
-      }
-    });
+    try {
+      _authSub = _auth.authStateChanges().listen((user) {
+        if (user == null) {
+          _userRole = 'warga';
+          notifyListeners();
+        } else {
+          fetchUserRole();
+        }
+      });
+    } catch (_) {
+      // In unit tests, a Fake FirebaseAuth may not implement authStateChanges
+      _authSub = null;
+    }
 
     if (fetchRoleOnInit) {
       fetchUserRole(); // Panggil saat inisialisasi
