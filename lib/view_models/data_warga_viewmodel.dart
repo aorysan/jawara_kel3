@@ -121,6 +121,7 @@ class DataWargaViewModel extends ChangeNotifier {
     required String rt,
     required String rw,
     required String jenisKelamin,
+    String? fotoUrl,
   }) async {
     await _wargaService.tambahWarga(
       nama: nama,
@@ -131,6 +132,7 @@ class DataWargaViewModel extends ChangeNotifier {
       rt: rt,
       rw: rw,
       jenisKelamin: jenisKelamin,
+      fotoUrl: fotoUrl,
     );
   }
 
@@ -145,6 +147,7 @@ class DataWargaViewModel extends ChangeNotifier {
     required String jenisKelamin,
     required String uidAkun, // Tambahan
     required String role, // Tambahan
+    required String fotoUrl,
   }) async {
     await _wargaService.updateWarga(
       id: id,
@@ -156,6 +159,7 @@ class DataWargaViewModel extends ChangeNotifier {
       jenisKelamin: jenisKelamin,
       uidAkun: uidAkun,
       newRole: role,
+      fotoUrl: fotoUrl,
     );
     notifyListeners(); // Refresh UI jika perlu
   }

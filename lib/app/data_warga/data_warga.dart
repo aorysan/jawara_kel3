@@ -78,7 +78,6 @@ class _DataWargaPageState extends State<DataWargaPage>
           backgroundColor: AppTheme.backgroundColor,
           appBar: AppTheme.buildTitleBar(
             title: 'Data Warga',
-            userRole: viewModel.userRole,
             onAvatarTap: () {
               AppTheme.showLogoutConfirmation(
                 context: context,
@@ -399,6 +398,12 @@ class _DataWargaPageState extends State<DataWargaPage>
           itemBuilder: (context, index) {
             String noKK = groupedByKK.keys.elementAt(index);
             List<WargaModel> members = groupedByKK[noKK]!;
+            // Tentukan nama kepala keluarga (jika ada status yang mengandung 'kepala')
+            final WargaModel kepala = members.firstWhere(
+              (m) => m.status.toLowerCase().contains('kepala'),
+              orElse: () => members.first,
+            );
+            final String kepalaNama = kepala.nama;
 
             return Container(
               margin: const EdgeInsets.only(bottom: 16),
@@ -406,7 +411,7 @@ class _DataWargaPageState extends State<DataWargaPage>
               child: ExpansionTile(
                 leading: const Icon(Icons.house, color: AppTheme.primaryBlue),
                 title: Text(
-                  "Keluarga No. KK $noKK",
+                  "Keluarga $kepalaNama",
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: Text("${members.length} Anggota Keluarga"),
@@ -537,61 +542,44 @@ class _DataWargaPageState extends State<DataWargaPage>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        data.nama,
-                        style: const TextStyle(
-                          color: AppTheme.primaryBlue,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        "NIK: ${data.nik}",
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            data.jenisKelamin == 'Laki-laki'
-                                ? Icons.male
-                                : Icons.female,
-                            size: 14,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            data.jenisKelamin,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
+                          Expanded(
+                            child: Text(
+                              data.nama,
+                              style: const TextStyle(
+                                color: AppTheme.primaryBlue,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          // Status Badge
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
+                              horizontal: 8,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
                               color: data.status == 'aktif'
                                   ? Colors.green.withValues(alpha: 0.1)
                                   : Colors.red.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: data.status == 'aktif'
+                                    ? Colors.green
+                                    : Colors.red,
+                              ),
                             ),
                             child: Text(
                               data.status.toUpperCase(),
                               style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                                 color: data.status == 'aktif'
-                                    ? Colors.green
-                                    : Colors.red,
+                                    ? Colors.green[800]
+                                    : Colors.red[800],
                               ),
                             ),
                           ),
@@ -615,6 +603,48 @@ class _DataWargaPageState extends State<DataWargaPage>
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1),
               ),
+              // Info dasar dipindah ke area expanded
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.badge, size: 16, color: Colors.grey),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          "NIK: ${data.nik}",
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        data.jenisKelamin == 'Laki-laki'
+                            ? Icons.male
+                            : Icons.female,
+                        size: 16,
+                        color: Colors.grey,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        data.jenisKelamin,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Column(
                 children: [
                   Row(

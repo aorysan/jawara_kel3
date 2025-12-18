@@ -16,6 +16,9 @@ class KeuanganViewModel extends ChangeNotifier {
   int _currentIndex = 2;
   int get currentIndex => _currentIndex;
 
+  String? _expandedKeuanganId;
+  String? get expandedKeuanganId => _expandedKeuanganId;
+
   String _userRole = 'warga';
   String get userRole => _userRole;
 
@@ -66,6 +69,13 @@ class KeuanganViewModel extends ChangeNotifier {
 
   void setShowTransaksi(bool value) {
     _showTransaksi = value;
+    notifyListeners();
+  }
+
+  void toggleExpandedKeuangan(String? keuanganId) {
+    _expandedKeuanganId = (_expandedKeuanganId == keuanganId)
+        ? null
+        : keuanganId;
     notifyListeners();
   }
 
@@ -152,6 +162,30 @@ class KeuanganViewModel extends ChangeNotifier {
 
   Future<void> konfirmasiPembayaran(String docId) async {
     await _keuanganService.konfirmasiPembayaran(docId);
+  }
+
+  Future<void> updateKeuangan({
+    required String id,
+    required String judul,
+    required String jenis,
+    required String kategori,
+    required int nominal,
+    required String bulan,
+    required String metode,
+    required String status,
+    required DateTime tanggalBayar,
+  }) async {
+    await _keuanganService.updateKeuangan(
+      id: id,
+      judul: judul,
+      jenis: jenis,
+      kategori: kategori,
+      nominal: nominal,
+      bulan: bulan,
+      metode: metode,
+      status: status,
+      tanggalBayar: tanggalBayar,
+    );
   }
 
   // HELPER PERHITUNGAN

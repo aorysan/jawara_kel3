@@ -161,7 +161,7 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.orange,
+        backgroundColor: Color(0xFFFF8C2B),
         title: const Text(
           'Mutasi Keluar',
           style: TextStyle(color: Colors.white),
@@ -171,6 +171,15 @@ class _MutasiKeluarPageState extends State<MutasiKeluarPage> {
           onPressed: () => Navigator.pop(context),
         ),
         elevation: 0,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFFFF8C2B), Color(0xFFFFC371)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
       ),
       body: StreamBuilder<List<WargaModel>>(
         stream: viewModel.wargaList, // Mengambil list warga realtime

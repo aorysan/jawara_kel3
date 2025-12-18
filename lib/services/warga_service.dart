@@ -21,6 +21,7 @@ class WargaService {
     required String rt,
     required String rw,
     required String jenisKelamin,
+    String? fotoUrl,
   }) async {
     FirebaseApp? tempApp;
     try {
@@ -60,8 +61,6 @@ class WargaService {
 
       // B. Simpan ke collection 'warga_data'
       DocumentReference wargaDoc = _wargaRef.doc();
-      String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
-
       batch.set(wargaDoc, {
         'uid_akun': newUid, // Link ke akun login
         'nama': nama,
@@ -72,7 +71,8 @@ class WargaService {
         'rt': rt,
         'rw': rw,
         'jenis_kelamin': jenisKelamin,
-        'foto_ktp_url': dummyFoto,
+        'foto_ktp_url':
+            fotoUrl ?? "https://ui-avatars.com/api/?name=$nama&size=200",
         'status': 'aktif',
         'created_at': FieldValue.serverTimestamp(),
       });
@@ -107,9 +107,9 @@ class WargaService {
     // Parameter Wajib untuk update Role
     required String uidAkun,
     required String newRole,
+    required String fotoUrl,
   }) async {
     try {
-      String dummyFoto = "https://ui-avatars.com/api/?name=$nama&size=200";
       WriteBatch batch = FirebaseFirestore.instance.batch();
 
       // 1. Update Profil Warga
@@ -120,7 +120,7 @@ class WargaService {
         'rt': rt,
         'rw': rw,
         'jenis_kelamin': jenisKelamin,
-        'foto_ktp_url': dummyFoto,
+        'foto_ktp_url': fotoUrl,
         'updated_at': FieldValue.serverTimestamp(),
       });
 

@@ -7,6 +7,8 @@ import '../market/market.dart';
 import '../riwayat/riwayat.dart';
 import '../../auth_gate.dart';
 import 'input_pembayaran.dart';
+import 'detail_keuangan.dart';
+import 'edit_keuangan.dart';
 import '../../view_models/keuangan_viewmodel.dart';
 import '../../models/keuangan_model.dart';
 import '../../utils/formatters.dart';
@@ -22,6 +24,7 @@ class Keuangan extends StatefulWidget {
 class _KeuanganState extends State<Keuangan> {
   String _selectedPeriode = 'Semua';
   late bool _canInputPembayaran;
+  bool _isSpeedDialOpen = false;
 
   @override
   void initState() {
@@ -40,10 +43,25 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 
-  void _navigateToInputPembayaran() {
+  Future<void> _navigateToPemasukan() async {
+    setState(() => _isSpeedDialOpen = false);
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const InputPembayaranPage()),
+      MaterialPageRoute(
+        builder: (context) =>
+            const InputPembayaranPage(jenisPembayaran: 'pemasukan'),
+      ),
+    );
+  }
+
+  Future<void> _navigateToPengeluaran() async {
+    setState(() => _isSpeedDialOpen = false);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            const InputPembayaranPage(jenisPembayaran: 'pengeluaran'),
+      ),
     );
   }
 
@@ -161,7 +179,7 @@ class _KeuanganState extends State<Keuangan> {
                           child: GestureDetector(
                             onTap: _showFilterPeriodeDialog,
                             child: AppTheme.buildStatCard(
-                              'Pemasukan',
+                              'Kas',
                               Formatters.formatRupiah(totalPemasukan),
                               _selectedPeriode == 'Semua'
                                   ? 'Total Lunas'
@@ -205,8 +223,14 @@ class _KeuanganState extends State<Keuangan> {
                       )
                     else
                       ...filteredList.map(
-                        (data) =>
-                            _buildTransactionItem(context, viewModel, data),
+                        (data) => _buildTransactionItem(
+                          context,
+                          viewModel,
+                          data,
+                          isExpanded: viewModel.expandedKeuanganId == data.id,
+                          onTap: () =>
+                              viewModel.toggleExpandedKeuangan(data.id),
+                        ),
                       ),
                   ],
                 ),
@@ -217,15 +241,63 @@ class _KeuanganState extends State<Keuangan> {
           // FAB untuk Input Pembayaran - hanya tampil jika punya akses
           floatingActionButton: !_canInputPembayaran
               ? null
-              : FloatingActionButton.extended(
-                  onPressed: _navigateToInputPembayaran,
-                  backgroundColor: AppTheme.primaryBlue,
-                  icon: const Icon(Icons.payment, color: Colors.white),
-                  label: const Text(
-                    'Input Pembayaran',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
+              : (_isSpeedDialOpen
+                    ? SizedBox(
+                        height: 250,
+                        child: Stack(
+                          alignment: Alignment.bottomRight,
+                          children: [
+                            if (_isSpeedDialOpen) ...[
+                              Positioned(
+                                bottom: 120,
+                                right: 0,
+                                child: _buildFabOption(
+                                  'Pengeluaran',
+                                  Icons.arrow_upward,
+                                  Colors.red,
+                                  _navigateToPengeluaran,
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 60,
+                                right: 0,
+                                child: _buildFabOption(
+                                  'Pemasukan',
+                                  Icons.arrow_downward,
+                                  Colors.green,
+                                  _navigateToPemasukan,
+                                ),
+                              ),
+                            ],
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: FloatingActionButton(
+                                heroTag: 'main_fab',
+                                onPressed: () => setState(
+                                  () => _isSpeedDialOpen = !_isSpeedDialOpen,
+                                ),
+                                backgroundColor: AppTheme.primaryBlue,
+                                child: AnimatedRotation(
+                                  turns: _isSpeedDialOpen ? 0.125 : 0.0,
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Icon(
+                                    _isSpeedDialOpen ? Icons.close : Icons.add,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : FloatingActionButton(
+                        heroTag: 'main_fab',
+                        onPressed: () =>
+                            setState(() => _isSpeedDialOpen = true),
+                        backgroundColor: AppTheme.primaryBlue,
+                        child: const Icon(Icons.add, color: Colors.white),
+                      )),
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
@@ -283,108 +355,92 @@ class _KeuanganState extends State<Keuangan> {
   Widget _buildTransactionItem(
     BuildContext context,
     KeuanganViewModel viewModel,
-    KeuanganModel data,
-  ) {
+    KeuanganModel data, {
+    required bool isExpanded,
+    required VoidCallback onTap,
+  }) {
     bool isLunas = data.status == 'lunas';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            offset: Offset(2, 2),
-            blurRadius: 4,
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppTheme.cardWhite,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isExpanded ? AppTheme.primaryBlue : Colors.transparent,
+            width: 1.5,
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          boxShadow: isExpanded
+              ? [
+                  BoxShadow(
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : const [
+                  BoxShadow(
+                    color: Color(0x1A000000),
+                    offset: Offset(2, 2),
+                    blurRadius: 4,
+                  ),
+                ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        data.namaWarga,
+                        style: const TextStyle(
+                          color: AppTheme.textBlack,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      data.namaWarga,
+                      Formatters.formatRupiah(data.nominal),
                       style: const TextStyle(
-                        color: AppTheme.textBlack,
+                        color: AppTheme.primaryBlue,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      "${Formatters.formatDate(data.tanggalBayar)} • ${data.metode}",
-                      style: const TextStyle(
-                        color: AppTheme.accentBlue,
-                        fontSize: 14,
-                      ),
-                    ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    Formatters.formatRupiah(data.nominal),
-                    style: const TextStyle(
-                      color: AppTheme.primaryBlue,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.backgroundColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      data.bulan,
-                      style: const TextStyle(
-                        color: AppTheme.textBlack,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(
-                isLunas ? Icons.check_circle : Icons.access_time,
-                size: 16,
-                color: isLunas ? AppTheme.primaryBlue : Colors.orange,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isLunas ? 'Lunas Terverifikasi' : 'Menunggu Verifikasi',
-                  style: TextStyle(
-                    color: isLunas ? AppTheme.primaryBlue : Colors.orange,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
+                Icon(
+                  isExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  color: AppTheme.accentBlue,
                 ),
-              ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            // Collapsed state keeps clean; status & meta shown only when expanded
 
-              // TOMBOL ACTION (Hanya muncul jika belum lunas dan punya akses)
-              if (!isLunas && _canInputPembayaran)
-                ElevatedButton(
+            // TOMBOL ACTION (Hanya muncul jika belum lunas dan belum expanded)
+            if (!isLunas && _canInputPembayaran && !isExpanded)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
                     padding: const EdgeInsets.symmetric(
@@ -409,10 +465,212 @@ class _KeuanganState extends State<Keuangan> {
                     style: TextStyle(fontSize: 12, color: Colors.white),
                   ),
                 ),
+              ),
+
+            // EXPANDED AREA
+            if (isExpanded) ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1),
+              ),
+              // Meta info shown only when expanded
+              Row(
+                children: [
+                  Icon(
+                    isLunas ? Icons.check_circle : Icons.access_time,
+                    size: 16,
+                    color: isLunas ? AppTheme.primaryBlue : Colors.orange,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isLunas ? 'Lunas Terverifikasi' : 'Menunggu Verifikasi',
+                      style: TextStyle(
+                        color: isLunas ? AppTheme.primaryBlue : Colors.orange,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: data.jenis == 'pemasukan'
+                          ? Colors.green.withValues(alpha: 0.12)
+                          : Colors.red.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: data.jenis == 'pemasukan'
+                            ? Colors.green
+                            : Colors.red,
+                      ),
+                    ),
+                    child: Text(
+                      data.jenis.toUpperCase(),
+                      style: TextStyle(
+                        color: data.jenis == 'pemasukan'
+                            ? Colors.green[800]
+                            : Colors.red[800],
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    Formatters.formatDate(data.tanggalBayar),
+                    style: const TextStyle(
+                      color: AppTheme.textGrey,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    data.metode.toUpperCase(),
+                    style: const TextStyle(
+                      color: AppTheme.textGrey,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    DetailKeuanganPage(keuangan: data),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.visibility, size: 18),
+                          label: const Text("Detail"),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.primaryBlue,
+                            side: const BorderSide(color: AppTheme.primaryBlue),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_canInputPembayaran) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    EditKeuanganPage(keuangan: data),
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryBlue,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                            ),
+                            icon: const Icon(Icons.edit, size: 18),
+                            label: const Text("Edit"),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (!isLunas && _canInputPembayaran) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          await viewModel.konfirmasiPembayaran(data.id);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Pembayaran ${data.namaWarga} dikonfirmasi!",
+                              ),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        icon: const Icon(Icons.check_circle, size: 18),
+                        label: const Text("Konfirmasi Pembayaran"),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFabOption(
+    String label,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 4,
+              ),
             ],
           ),
-        ],
-      ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppTheme.textBlack,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        FloatingActionButton(
+          mini: true,
+          backgroundColor: color,
+          onPressed: onTap,
+          child: Icon(icon, color: Colors.white),
+        ),
+      ],
     );
   }
 }

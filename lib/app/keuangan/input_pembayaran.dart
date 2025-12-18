@@ -7,7 +7,9 @@ import '../../view_models/data_warga_viewmodel.dart';
 import '../../view_models/keuangan_viewmodel.dart';
 
 class InputPembayaranPage extends StatefulWidget {
-  const InputPembayaranPage({super.key});
+  final String jenisPembayaran; // 'pemasukan' atau 'pengeluaran'
+
+  const InputPembayaranPage({super.key, this.jenisPembayaran = 'pemasukan'});
 
   @override
   State<InputPembayaranPage> createState() => _InputPembayaranPageState();
@@ -15,27 +17,43 @@ class InputPembayaranPage extends StatefulWidget {
 
 class _InputPembayaranPageState extends State<InputPembayaranPage> {
   final TextEditingController _nominalController = TextEditingController();
+  final TextEditingController _judulController = TextEditingController();
 
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
   late String _selectedBulan;
   String _selectedMetode = "tunai";
+  String _selectedKategori = "iuran";
   late final List<String> _bulanOptions;
 
   WargaModel? _selectedWarga;
 
   final List<String> _metodeOptions = ["tunai", "transfer"];
+  final List<String> _kategoriPemasukanOptions = ["iuran", "donasi"];
+  final List<String> _kategoriPengeluaranOptions = [
+    "belanja",
+    "operasional",
+    "lainnya",
+  ];
 
   @override
   void initState() {
     super.initState();
     _bulanOptions = _generateBulanOptions(yearsBack: 3);
     _selectedBulan = _bulanOptions.first;
+
+    // Set kategori default based on jenisPembayaran
+    if (widget.jenisPembayaran == 'pemasukan') {
+      _selectedKategori = _kategoriPemasukanOptions.first; // "iuran"
+    } else {
+      _selectedKategori = _kategoriPengeluaranOptions.first; // "belanja"
+    }
   }
 
   @override
   void dispose() {
     _nominalController.dispose();
+    _judulController.dispose();
     super.dispose();
   }
 
@@ -57,32 +75,61 @@ class _InputPembayaranPageState extends State<InputPembayaranPage> {
   Future<void> _simpanData() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedWarga == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Silakan pilih warga terlebih dahulu'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
+    // Validasi berbeda untuk pemasukan dan pengeluaran
+    if (widget.jenisPembayaran == 'pemasukan') {
+      if (_selectedWarga == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Silakan pilih warga terlebih dahulu'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+    } else {
+      // Untuk pengeluaran, perlu ada judul
+      if (_judulController.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Silakan isi judul pengeluaran'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
     }
 
     setState(() => _isLoading = true);
 
     try {
       final viewModel = context.read<KeuanganViewModel>();
-      await viewModel.bayarIuran(
-        wargaId: _selectedWarga!.id,
-        namaWarga: _selectedWarga!.nama,
-        bulan: _selectedBulan,
-        nominal: int.parse(_nominalController.text),
-        metode: _selectedMetode,
-      );
+
+      if (widget.jenisPembayaran == 'pemasukan') {
+        await viewModel.bayarIuran(
+          wargaId: _selectedWarga!.id,
+          namaWarga: _selectedWarga!.nama,
+          bulan: _selectedBulan,
+          nominal: int.parse(_nominalController.text),
+          metode: _selectedMetode,
+        );
+      } else {
+        // Untuk pengeluaran
+        await viewModel.catatTransaksi(
+          judul: _judulController.text,
+          jenis: 'pengeluaran',
+          nominal: int.parse(_nominalController.text),
+          kategori: _selectedKategori,
+        );
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pembayaran berhasil dicatat!'),
+        SnackBar(
+          content: Text(
+            widget.jenisPembayaran == 'pemasukan'
+                ? 'Pembayaran berhasil dicatat!'
+                : 'Pengeluaran berhasil dicatat!',
+          ),
           backgroundColor: Colors.green,
         ),
       );
@@ -98,11 +145,13 @@ class _InputPembayaranPageState extends State<InputPembayaranPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isPemasukan = widget.jenisPembayaran == 'pemasukan';
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        title: const Text('Input Pembayaran Iuran'),
-        backgroundColor: AppTheme.primaryBlue,
+        title: Text(isPemasukan ? 'Input Pemasukan' : 'Input Pengeluaran'),
+        backgroundColor: isPemasukan ? Colors.green : Colors.red,
         foregroundColor: Colors.white,
         elevation: 0,
       ),
@@ -112,8 +161,18 @@ class _InputPembayaranPageState extends State<InputPembayaranPage> {
           key: _formKey,
           child: Column(
             children: [
-              _buildWargaSelector(),
-              const SizedBox(height: 16),
+              // Conditional fields based on jenisPembayaran
+              if (isPemasukan) ...[
+                _buildWargaSelector(),
+                const SizedBox(height: 16),
+                _buildBulanSelector(),
+                const SizedBox(height: 16),
+              ] else ...[
+                _buildField(_judulController, 'Judul Pengeluaran', Icons.title),
+                const SizedBox(height: 16),
+                _buildKategoriSelector(),
+                const SizedBox(height: 16),
+              ],
 
               _buildField(
                 _nominalController,
@@ -121,9 +180,6 @@ class _InputPembayaranPageState extends State<InputPembayaranPage> {
                 Icons.payments,
                 isNumber: true,
               ),
-              const SizedBox(height: 16),
-
-              _buildBulanSelector(),
               const SizedBox(height: 16),
 
               // Dropdown Metode Pembayaran
@@ -457,6 +513,56 @@ class _InputPembayaranPageState extends State<InputPembayaranPage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildKategoriSelector() {
+    final isPemasukan = widget.jenisPembayaran == 'pemasukan';
+    final kategoriOptions = isPemasukan
+        ? _kategoriPemasukanOptions
+        : _kategoriPengeluaranOptions;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.cardWhite,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A000000),
+            offset: Offset(2, 2),
+            blurRadius: 4,
+            spreadRadius: 0,
+          ),
+        ],
+      ),
+      child: DropdownButtonFormField<String>(
+        initialValue: _selectedKategori,
+        decoration: InputDecoration(
+          labelText: 'Kategori',
+          prefixIcon: const Icon(Icons.category),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: AppTheme.cardWhite,
+        ),
+        items: kategoriOptions
+            .map(
+              (kategori) => DropdownMenuItem(
+                value: kategori,
+                child: Text(kategori.toUpperCase()),
+              ),
+            )
+            .toList(),
+        onChanged: (value) => setState(() => _selectedKategori = value!),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Kategori harus dipilih';
+          }
+          return null;
+        },
+      ),
     );
   }
 }
