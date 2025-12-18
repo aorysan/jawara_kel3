@@ -1,6 +1,9 @@
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../app/theme/app_theme.dart';
+import '../../services/cloudinary_service.dart';
 import '../../view_models/data_warga_viewmodel.dart';
 import '../../models/warga_model.dart';
 
@@ -25,6 +28,9 @@ class _EditWargaPageState extends State<EditWargaPage> {
   // Untuk fitur Angkat Jabatan (Admin Only)
   String _selectedRole = 'warga';
   bool _isAdmin = false;
+
+  final ImagePicker _picker = ImagePicker();
+  io.File? _selectedImage;
 
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
@@ -76,6 +82,17 @@ class _EditWargaPageState extends State<EditWargaPage> {
     try {
       final viewModel = context.read<DataWargaViewModel>();
 
+      String fotoUrl = widget.warga.fotoUrl;
+      if (_selectedImage != null) {
+        fotoUrl = await CloudinaryService().uploadImage(
+          penjualId: widget.warga.uidAkun.isNotEmpty
+              ? widget.warga.uidAkun
+              : widget.warga.nik,
+          imageFile: _selectedImage,
+          folder: 'warga_profile',
+        );
+      }
+
       await viewModel.updateWarga(
         id: widget.warga.id,
         nama: _namaController.text,
@@ -88,6 +105,7 @@ class _EditWargaPageState extends State<EditWargaPage> {
             .warga
             .uidAkun, // Penting untuk update role di collection users
         role: _selectedRole, // Role baru (jika diubah admin)
+        fotoUrl: fotoUrl,
       );
 
       if (!mounted) return;
@@ -133,19 +151,37 @@ class _EditWargaPageState extends State<EditWargaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Foto Profil (Read-only sementara)
+              // Foto Profil + picker
               Center(
                 child: Column(
                   children: [
                     CircleAvatar(
                       radius: 50,
-                      backgroundImage: NetworkImage(widget.warga.fotoUrl),
+                      backgroundImage: _selectedImage != null
+                          ? FileImage(_selectedImage as dynamic)
+                          : NetworkImage(widget.warga.fotoUrl) as ImageProvider,
                       backgroundColor: Colors.grey[200],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      "(Foto digenerate otomatis)",
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _isLoading
+                              ? null
+                              : () => _pickImage(ImageSource.camera),
+                          icon: const Icon(Icons.camera_alt),
+                          label: const Text('Kamera'),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: _isLoading
+                              ? null
+                              : () => _pickImage(ImageSource.gallery),
+                          icon: const Icon(Icons.photo_library),
+                          label: const Text('Galeri'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -378,6 +414,22 @@ class _EditWargaPageState extends State<EditWargaPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    if (_isLoading) return;
+
+    final pickedFile = await _picker.pickImage(
+      source: source,
+      maxWidth: 800,
+      imageQuality: 80,
+    );
+
+    if (pickedFile != null) {
+      setState(() {
+        _selectedImage = io.File(pickedFile.path);
+      });
+    }
   }
 
   // Widget Helper Input Field

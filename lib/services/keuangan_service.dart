@@ -76,4 +76,34 @@ class KeuanganService {
   Future<void> konfirmasiPembayaran(String docId) async {
     await _keuanganRef.doc(docId).update({'status': 'lunas'});
   }
+
+  // 5. UPDATE: Edit Transaksi Keuangan
+  Future<void> updateKeuangan({
+    required String id,
+    required String judul,
+    required String jenis,
+    required String kategori,
+    required int nominal,
+    required String bulan,
+    required String metode,
+    required String status,
+    required DateTime tanggalBayar,
+  }) async {
+    try {
+      await _keuanganRef.doc(id).update({
+        'judul': judul,
+        'nama_pembayar': judul,
+        'jenis': jenis,
+        'kategori': kategori,
+        'nominal': nominal,
+        'bulan': bulan,
+        'metode_bayar': metode,
+        'status': status,
+        'tanggal_bayar': Timestamp.fromDate(tanggalBayar),
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Gagal memperbarui transaksi: $e');
+    }
+  }
 }

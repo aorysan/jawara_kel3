@@ -59,7 +59,12 @@ class MyApp extends StatelessWidget {
       ],
       child: MaterialApp(
         title: 'KampungKu',
-        theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color.fromARGB(255, 23, 63, 123),
+          ),
+          useMaterial3: true,
+        ),
         home: const AuthGate(),
       ),
     );
