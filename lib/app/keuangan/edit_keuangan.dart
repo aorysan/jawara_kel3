@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../app/theme/app_theme.dart';
 import '../../models/keuangan_model.dart';
+import '../../models/warga_model.dart';
 import '../../view_models/keuangan_viewmodel.dart';
+import '../../view_models/data_warga_viewmodel.dart';
 
 class EditKeuanganPage extends StatefulWidget {
   final KeuanganModel keuangan;
@@ -23,6 +25,7 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
   late String _selectedMetode;
   late String _selectedStatus;
   late DateTime _selectedDate;
+  WargaModel? _selectedWarga;
 
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
@@ -41,6 +44,12 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
     _selectedMetode = widget.keuangan.metode;
     _selectedStatus = widget.keuangan.status;
     _selectedDate = widget.keuangan.tanggalBayar;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_selectedJenis == 'pemasukan' && widget.keuangan.wargaId.isNotEmpty) {
+        loadWargaData();
+      }
+    });
   }
 
   @override
@@ -51,8 +60,51 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
     super.dispose();
   }
 
+  Future<void> loadWargaData() async {
+    final wargaVm = context.read<DataWargaViewModel>();
+    final wargaStream = wargaVm.wargaList;
+    final wargaList = await wargaStream.first;
+
+    _selectedWarga = wargaList.firstWhere(
+      (w) => w.id == widget.keuangan.wargaId,
+      orElse: () => WargaModel(
+        id: widget.keuangan.wargaId,
+        uidAkun: '',
+        nama: widget.keuangan.namaWarga,
+        nik: '',
+        noKK: '',
+        email: '',
+        alamat: '',
+        rt: '',
+        rw: '',
+        fotoUrl: '',
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   Future<void> _simpanPerubahan() async {
     if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (_selectedJenis == 'pemasukan' && _selectedWarga == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan pilih warga terlebih dahulu'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (_selectedJenis == 'pengeluaran' && _judulController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan isi judul pengeluaran'),
+          backgroundColor: Colors.orange,
+        ),
+      );
       return;
     }
 
@@ -63,7 +115,9 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
 
       await viewModel.updateKeuangan(
         id: widget.keuangan.id,
-        judul: _judulController.text,
+        judul: _selectedJenis == 'pemasukan'
+            ? _selectedWarga!.nama
+            : _judulController.text,
         jenis: _selectedJenis,
         kategori: _selectedKategori,
         nominal: int.parse(_nominalController.text),
@@ -71,6 +125,10 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
         metode: _selectedMetode,
         status: _selectedStatus,
         tanggalBayar: _selectedDate,
+        wargaId: _selectedJenis == 'pemasukan' ? _selectedWarga!.id : '',
+        namaWarga: _selectedJenis == 'pemasukan'
+            ? _selectedWarga!.nama
+            : _judulController.text,
       );
 
       if (!mounted) return;
@@ -127,39 +185,43 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        title: const Text('Edit Transaksi Keuangan'),
+        title: const Text(
+          'Edit Transaksi',
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppTheme.paddingHorizontal),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                'Informasi Transaksi',
+                style: AppTheme.statTitle(
+                  AppTheme.primaryBlue,
+                ).copyWith(fontSize: 16),
+              ),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: AppTheme.cardDecoration(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Informasi Transaksi',
-                      style: AppTheme.statTitle(AppTheme.primaryBlue),
-                    ),
+                    if (_selectedJenis == 'pemasukan')
+                      _buildWargaSelector()
+                    else
+                      _buildTextField(
+                        controller: _judulController,
+                        label: 'Judul Transaksi',
+                        icon: Icons.title,
+                      ),
                     const SizedBox(height: 16),
-
-                    // Judul/Nama
-                    _buildTextField(
-                      controller: _judulController,
-                      label: 'Judul Transaksi',
-                      icon: Icons.title,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Nominal
                     _buildTextField(
                       controller: _nominalController,
                       label: 'Nominal (Rp)',
@@ -167,16 +229,12 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                       isNumber: true,
                     ),
                     const SizedBox(height: 16),
-
-                    // Periode/Bulan
                     _buildTextField(
                       controller: _bulanController,
-                      label: 'Periode/Bulan (opsional)',
+                      label: 'Periode/Bulan',
                       icon: Icons.calendar_month,
                     ),
                     const SizedBox(height: 16),
-
-                    // Jenis Transaksi
                     DropdownButtonFormField<String>(
                       initialValue: _selectedJenis,
                       decoration: AppTheme.textFieldDecoration(
@@ -196,11 +254,19 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                           child: Text('Pengeluaran'),
                         ),
                       ],
-                      onChanged: (val) => setState(() => _selectedJenis = val!),
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedJenis = val!;
+                          if (_selectedJenis == 'pemasukan') {
+                            _selectedKategori = 'iuran';
+                            _selectedWarga = null;
+                          } else {
+                            _selectedKategori = 'belanja';
+                          }
+                        });
+                      },
                     ),
                     const SizedBox(height: 16),
-
-                    // Kategori
                     DropdownButtonFormField<String>(
                       initialValue: _selectedKategori,
                       decoration: AppTheme.textFieldDecoration(
@@ -210,23 +276,35 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                           color: AppTheme.accentBlue,
                         ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'iuran', child: Text('Iuran')),
-                        DropdownMenuItem(
-                          value: 'belanja',
-                          child: Text('Belanja'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'donasi',
-                          child: Text('Donasi'),
-                        ),
-                      ],
+                      items: _selectedJenis == 'pemasukan'
+                          ? const [
+                              DropdownMenuItem(
+                                value: 'iuran',
+                                child: Text('Iuran'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'donasi',
+                                child: Text('Donasi'),
+                              ),
+                            ]
+                          : const [
+                              DropdownMenuItem(
+                                value: 'belanja',
+                                child: Text('Belanja'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'operasional',
+                                child: Text('Operasional'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'lainnya',
+                                child: Text('Lainnya'),
+                              ),
+                            ],
                       onChanged: (val) =>
                           setState(() => _selectedKategori = val!),
                     ),
                     const SizedBox(height: 16),
-
-                    // Metode Pembayaran
                     DropdownButtonFormField<String>(
                       initialValue: _selectedMetode,
                       decoration: AppTheme.textFieldDecoration(
@@ -247,8 +325,6 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                           setState(() => _selectedMetode = val!),
                     ),
                     const SizedBox(height: 16),
-
-                    // Status
                     DropdownButtonFormField<String>(
                       initialValue: _selectedStatus,
                       decoration: AppTheme.textFieldDecoration(
@@ -273,8 +349,6 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                           setState(() => _selectedStatus = val!),
                     ),
                     const SizedBox(height: 16),
-
-                    // Tanggal
                     InkWell(
                       onTap: _pilihTanggal,
                       child: InputDecorator(
@@ -303,10 +377,7 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                   ],
                 ),
               ),
-
-              const SizedBox(height: 32),
-
-              // Tombol Simpan
+              const SizedBox(height: 20),
               SizedBox(
                 height: 50,
                 child: ElevatedButton(
@@ -338,8 +409,6 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // Tombol Batal
               SizedBox(
                 height: 50,
                 child: OutlinedButton(
@@ -360,7 +429,7 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 30),
             ],
           ),
         ),
@@ -390,6 +459,104 @@ class _EditKeuanganPageState extends State<EditKeuanganPage> {
         }
         return null;
       },
+    );
+  }
+
+  Widget _buildWargaSelector() {
+    final wargaVm = context.read<DataWargaViewModel>();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.cardWhite,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A000000),
+            offset: Offset(2, 2),
+            blurRadius: 4,
+            spreadRadius: 0,
+          ),
+        ],
+      ),
+      child: ListTile(
+        leading: const Icon(Icons.search, color: AppTheme.accentBlue),
+        title: Text(
+          _selectedWarga?.nama ?? 'Pilih Nama Warga',
+          style: TextStyle(
+            fontWeight: _selectedWarga != null
+                ? FontWeight.w600
+                : FontWeight.normal,
+            color: _selectedWarga != null ? AppTheme.textBlack : Colors.grey,
+          ),
+        ),
+        subtitle: const Text('Ketuk untuk memilih'),
+        trailing: const Icon(
+          Icons.keyboard_arrow_down,
+          color: AppTheme.accentBlue,
+        ),
+        onTap: () async {
+          final wargaStream = wargaVm.wargaList;
+          final all = await wargaStream.first;
+          if (!mounted) return;
+
+          final selected = await showDialog<WargaModel>(
+            context: context,
+            builder: (ctx) {
+              List<WargaModel> filtered = all;
+              return StatefulBuilder(
+                builder: (context, setInnerState) {
+                  return AlertDialog(
+                    title: const Text('Pilih Warga'),
+                    content: SizedBox(
+                      width: double.maxFinite,
+                      height: 400,
+                      child: Column(
+                        children: [
+                          TextField(
+                            decoration: const InputDecoration(
+                              hintText: 'Cari nama warga',
+                              prefixIcon: Icon(Icons.search),
+                            ),
+                            onChanged: (val) {
+                              final q = val.toLowerCase();
+                              filtered = all
+                                  .where(
+                                    (w) => w.nama.toLowerCase().contains(q),
+                                  )
+                                  .toList();
+                              setInnerState(() {});
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: ListView.builder(
+                              itemCount: filtered.length,
+                              itemBuilder: (context, i) {
+                                final warga = filtered[i];
+                                return ListTile(
+                                  title: Text(warga.nama),
+                                  subtitle: Text(warga.alamat),
+                                  onTap: () => Navigator.pop(context, warga),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+
+          if (selected != null) {
+            setState(() {
+              _selectedWarga = selected;
+            });
+          }
+        },
+      ),
     );
   }
 }

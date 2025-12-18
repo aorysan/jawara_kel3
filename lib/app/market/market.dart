@@ -321,7 +321,7 @@ class _MarketState extends State<Market> {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          "• ${product.namaPenjual}",
+                          "â€¢ ${product.namaPenjual}",
                           style: const TextStyle(
                             color: AppTheme.accentBlue,
                             fontSize: 10,

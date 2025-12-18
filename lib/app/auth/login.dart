@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../../view_models/login_viewmodel.dart';
@@ -98,7 +98,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Sistem Manajemen Data dab Kegiatan Warga',
+                              'Sistem Manajemen Data dan Kegiatan Warga',
                               textAlign: TextAlign.center,
                               style: AppTheme.bodyText.copyWith(
                                 color: AppTheme.cardWhite,

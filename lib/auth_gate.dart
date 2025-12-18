@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../app/dashboard/dashboard.dart';
 import '../../utils/auth_helper.dart';
 
-import 'app/auth/login.dart';
 import 'app/landing_page/landing_page.dart';
 
 class AuthGate extends StatelessWidget {
@@ -46,12 +45,7 @@ class AuthGate extends StatelessWidget {
                     );
                   }
 
-                  if (userSnapshot.hasData && userSnapshot.data!.exists) {
-                    // Semua role menggunakan AdminDashboard
-                    // Role-based access control diterapkan di dalam dashboard
-                    return const AdminDashboard();
-                  }
-                  return const LoginPage();
+                  return const AdminDashboard();
                 },
               );
             },
@@ -66,6 +60,9 @@ class AuthGate extends StatelessWidget {
   }
 
   Future<void> _initializeUser(String uid) async {
+    // CLEAR CACHE DULU sebelum fetch ulang permissions
+    AuthHelper.clearCache();
+
     // Initialize permissions cache saat user login
     await AuthHelper.initializeUserPermissions();
   }

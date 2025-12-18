@@ -45,4 +45,3 @@ void main() {
 // Future<void> _navigateToMarketplace(WidgetTester tester) async {
 //   await tester.tap(find.byIcon(Icons.shopping_bag));
 //   await tester.pumpAndSettle();
-// }

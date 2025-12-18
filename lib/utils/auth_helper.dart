@@ -1,4 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -10,7 +10,10 @@ class AuthHelper {
   /// Initialize dan cache role user saat login
   static Future<void> initializeUserPermissions() async {
     final user = FirebaseAuth.instance.currentUser;
+    debugPrint('DEBUG initializeUserPermissions: user = ${user?.email}');
+
     if (user == null) {
+      debugPrint('DEBUG initializeUserPermissions: user is null');
       _cachedRole = null;
       _cachedUserId = null;
       return;
@@ -19,16 +22,27 @@ class AuthHelper {
     _cachedUserId = user.uid;
 
     try {
+      debugPrint(
+        'DEBUG initializeUserPermissions: fetching from Firestore for uid=${user.uid}',
+      );
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
           .get();
 
+      debugPrint('DEBUG initializeUserPermissions: doc.exists=${doc.exists}');
+
       if (doc.exists) {
-        _cachedRole = doc.data()?['role'] ?? 'warga';
-        debugPrint('User permissions initialized: $_cachedRole');
+        final roleFromFirestore = doc.data()?['role'] ?? 'warga';
+        _cachedRole = roleFromFirestore;
+        debugPrint(
+          'User permissions initialized: $_cachedRole (from Firestore: $roleFromFirestore)',
+        );
       } else {
         _cachedRole = 'warga';
+        debugPrint(
+          'User permissions initialized: $_cachedRole (doc not exists, default to warga)',
+        );
       }
     } catch (e) {
       debugPrint('Error initializing user permissions: $e');
@@ -38,6 +52,7 @@ class AuthHelper {
 
   /// Clear cache saat logout
   static void clearCache() {
+    debugPrint('DEBUG AuthHelper: Cache cleared');
     _cachedRole = null;
     _cachedUserId = null;
   }

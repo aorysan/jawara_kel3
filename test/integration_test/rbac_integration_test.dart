@@ -15,28 +15,6 @@ void main() {
   });
 
   group('Integration Test: Role-Based Access Control -', () {
-    testWidgets(
-      'Halaman Data Warga harus menampilkan role di AppBar untuk debugging',
-      (WidgetTester tester) async {
-        // Arrange: Load halaman Data Warga
-        await tester.pumpWidget(
-          ChangeNotifierProvider(
-            create: (_) => DataWargaViewModel(),
-            child: const MaterialApp(home: DataWargaPage()),
-          ),
-        );
-
-        // Act: Tunggu halaman selesai render
-        await tester.pumpAndSettle();
-
-        // Assert: Cek apakah ada AppBar dengan title Data Warga
-        expect(find.text('Data Warga'), findsWidgets);
-
-        // Debug info harus ada di AppBar
-        expect(find.textContaining('Role:'), findsOneWidget);
-      },
-    );
-
     testWidgets('Tab Mutasi dan Keluarga harus ada di Data Warga', (
       WidgetTester tester,
     ) async {

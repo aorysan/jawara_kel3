@@ -25,7 +25,7 @@ class RoleDebugWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            '🐛 DEBUG INFO',
+            'ðŸ› DEBUG INFO',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),

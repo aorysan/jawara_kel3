@@ -178,7 +178,7 @@ class CloudinaryService {
         'Cleanup options:\n'
         '1. Setup backend API untuk auto-delete (see BACKEND_DELETE_API.md)\n'
         '2. Manual cleanup via dashboard: https://console.cloudinary.com/console/media_library\n'
-        '3. Enable auto-cleanup di Cloudinary (Settings → Upload → Auto-cleanup)',
+        '3. Enable auto-cleanup di Cloudinary (Settings â†’ Upload â†’ Auto-cleanup)',
       );
 
       // Return true karena produk akan dihapus dari Firestore

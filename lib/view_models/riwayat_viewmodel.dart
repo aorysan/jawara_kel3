@@ -1,3 +1,4 @@
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -12,6 +13,7 @@ class RiwayatViewModel extends ChangeNotifier {
   final WargaService _wargaService = WargaService();
   final AktivitasService _aktivitasService = AktivitasService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  StreamSubscription<User?>? _authSub;
 
   int _currentIndex = 4;
   int get currentIndex => _currentIndex;
@@ -33,6 +35,18 @@ class RiwayatViewModel extends ChangeNotifier {
   final List<String> categories = ['Semua', 'Keuangan', 'Warga', 'Market'];
 
   RiwayatViewModel() {
+    try {
+      _authSub = _auth.authStateChanges().listen((user) {
+        if (user == null) {
+          _userRole = 'warga';
+          notifyListeners();
+        } else {
+          _fetchUserRole();
+        }
+      });
+    } catch (_) {
+      _authSub = null;
+    }
     _fetchUserRole();
   }
 
@@ -174,5 +188,11 @@ class RiwayatViewModel extends ChangeNotifier {
     } else {
       return {'icon': Icons.shopping_cart, 'color': Colors.purple};
     }
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 }

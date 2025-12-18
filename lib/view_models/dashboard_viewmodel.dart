@@ -1,3 +1,4 @@
+﻿import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,6 +9,7 @@ import '../models/dashboard_model.dart';
 class DashboardViewModel extends ChangeNotifier {
   final DashboardService _dashboardService = DashboardService();
   final AuthService _authService = AuthService();
+  late final StreamSubscription<User?> _authSub;
 
   int _currentIndex = 0;
   int get currentIndex => _currentIndex;
@@ -19,12 +21,25 @@ class DashboardViewModel extends ChangeNotifier {
   String get userRole => _userRole;
 
   DashboardViewModel() {
-    loadUserProfile(); // Panggil fungsi public
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user == null) {
+        _userName = '';
+        _userRole = '';
+        notifyListeners();
+      } else {
+        loadUserProfile();
+      }
+    });
+    loadUserProfile();
   }
 
   // UBAH JADI PUBLIC (Hapus tanda underscore _)
   Future<void> loadUserProfile() async {
     try {
+      _userName = '';
+      _userRole = '';
+      notifyListeners();
+
       final user = FirebaseAuth.instance.currentUser;
 
       if (user != null) {
@@ -37,6 +52,10 @@ class DashboardViewModel extends ChangeNotifier {
           final data = doc.data();
           _userName = data?['nama_lengkap'] ?? user.displayName ?? 'Pengguna';
           _userRole = data?['role'] ?? 'warga';
+
+          if (kDebugMode) {
+            print("DEBUG DashboardViewModel: User Role = $_userRole");
+          }
 
           notifyListeners();
         }
@@ -65,5 +84,11 @@ class DashboardViewModel extends ChangeNotifier {
     _currentIndex = 0;
     notifyListeners();
     // ----------------------------------------------------
+  }
+
+  @override
+  void dispose() {
+    _authSub.cancel();
+    super.dispose();
   }
 }

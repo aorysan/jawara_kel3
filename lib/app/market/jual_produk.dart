@@ -160,8 +160,8 @@ class _JualProdukPageState extends State<JualProdukPage> {
                       const SizedBox(height: 6),
                       Text(
                         isBersih
-                            ? '✓ Foto dapat digunakan untuk upload produk'
-                            : '✗ Foto tidak dapat digunakan. Silakan upload foto sayuran yang bersih.',
+                            ? 'âœ“ Foto dapat digunakan untuk upload produk'
+                            : 'âœ— Foto tidak dapat digunakan. Silakan upload foto sayuran yang bersih.',
                         style: TextStyle(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
@@ -461,7 +461,7 @@ class _JualProdukPageState extends State<JualProdukPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              "Sayuran Bersih ✓",
+                              "Sayuran Bersih âœ“",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green,

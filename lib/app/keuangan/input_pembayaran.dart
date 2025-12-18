@@ -358,7 +358,7 @@ class _InputPembayaranPageState extends State<InputPembayaranPage> {
         ),
         subtitle: _selectedWarga == null
             ? const Text('Cari nama / NIK warga')
-            : Text('RT ${_selectedWarga!.rt} • RW ${_selectedWarga!.rw}'),
+            : Text('RT ${_selectedWarga!.rt} â€¢ RW ${_selectedWarga!.rw}'),
         trailing: const Icon(Icons.keyboard_arrow_down),
         onTap: () => _openWargaPicker(wargaVm),
       ),
@@ -440,7 +440,7 @@ class _InputPembayaranPageState extends State<InputPembayaranPage> {
                               leading: const Icon(Icons.person_outline),
                               title: Text(warga.nama),
                               subtitle: Text(
-                                'NIK ${warga.nik}\nRT ${warga.rt} • RW ${warga.rw}',
+                                'NIK ${warga.nik}\nRT ${warga.rt} â€¢ RW ${warga.rw}',
                               ),
                               isThreeLine: true,
                               onTap: () {
