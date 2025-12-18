@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../auth_gate.dart';
@@ -426,7 +426,7 @@ class _DataWargaPageState extends State<DataWargaPage>
                         ),
                         title: Text(member.nama),
                         subtitle: Text(
-                          "${member.jenisKelamin} • ${member.status}",
+                          "${member.jenisKelamin} â€¢ ${member.status}",
                         ),
                         dense: true,
                       ),
@@ -746,3 +746,4 @@ class _DataWargaPageState extends State<DataWargaPage>
     );
   }
 }
+

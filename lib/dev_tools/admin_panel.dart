@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -92,7 +92,7 @@ class _TestScreenState extends State<TestScreen> {
 
             // ================= BAGIAN 3: MARKETPLACE (BARU) =================
             const Text(
-              "3. Marketplace / Jawara Shop 🛍️",
+              "3. Marketplace / Jawara Shop ðŸ›ï¸",
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
@@ -281,3 +281,4 @@ class _TestScreenState extends State<TestScreen> {
     );
   }
 }
+

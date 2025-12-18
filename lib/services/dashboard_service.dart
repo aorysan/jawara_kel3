@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:async';
 import '../models/dashboard_model.dart';
@@ -39,13 +39,14 @@ class DashboardService {
         'Desember',
       ];
       for (var month in months) {
-        monthlyData[month] = {'lunas': 0, 'pending': 0};
+        monthlyData[month] = {'lunas': 0, 'pending': 0, 'pengeluaran': 0};
       }
 
       for (var doc in listKeuangan) {
         final data = doc.data() as Map<String, dynamic>;
-        final nominal = data['nominal'] ?? 0;
+        final nominal = (data['nominal'] ?? 0) as int;
         final status = (data['status'] ?? 'pending').toString().toLowerCase();
+        final jenis = (data['jenis'] ?? 'pemasukan').toString().toLowerCase();
         final rawBulan = (data['bulan'] ?? '').toString();
 
         // Normalisasi nama bulan: ambil kata pertama sebelum spasi (hilangkan tahun), kapitalisasi awal
@@ -62,22 +63,31 @@ class DashboardService {
           'Data keuangan: bulan=$bulan (raw=$rawBulan), status=$status, nominal=$nominal',
         );
 
-        if (status == 'lunas') {
-          pemasukan += nominal as int;
-          orangLunas++;
+        if (jenis == 'pengeluaran') {
+          // total pengeluaran tidak ditampilkan di header; cukup per-bulan
         } else {
-          tunggakan += nominal as int;
-          orangNunggak++;
+          if (status == 'lunas') {
+            pemasukan += nominal;
+            orangLunas++;
+          } else {
+            tunggakan += nominal;
+            orangNunggak++;
+          }
         }
 
         // Hitung data per bulan (abaikan jika bulan tidak terdaftar)
         if (bulan.isNotEmpty && monthlyData.containsKey(bulan)) {
-          if (status == 'lunas') {
-            monthlyData[bulan]!['lunas'] =
-                monthlyData[bulan]!['lunas']! + (nominal);
+          if (jenis == 'pengeluaran') {
+            monthlyData[bulan]!['pengeluaran'] =
+                monthlyData[bulan]!['pengeluaran']! + nominal;
           } else {
-            monthlyData[bulan]!['pending'] =
-                monthlyData[bulan]!['pending']! + (nominal);
+            if (status == 'lunas') {
+              monthlyData[bulan]!['lunas'] =
+                  monthlyData[bulan]!['lunas']! + nominal;
+            } else {
+              monthlyData[bulan]!['pending'] =
+                  monthlyData[bulan]!['pending']! + nominal;
+            }
           }
         }
       }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
@@ -29,7 +29,6 @@ class _KeuanganState extends State<Keuangan> {
   @override
   void initState() {
     super.initState();
-    // Langsung ambil dari cache (sudah di-load saat login)
     _canInputPembayaran = AuthHelper.canInputPembayaranSync();
   }
 
@@ -65,7 +64,6 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 
-  // FUNGSI FILTER PERIODE (Dialog)
   void _showFilterPeriodeDialog() {
     showDialog(
       context: context,
@@ -153,7 +151,6 @@ class _KeuanganState extends State<Keuangan> {
             },
           ),
 
-          // STREAM BUILDER UTAMA
           body: StreamBuilder<List<KeuanganModel>>(
             stream: viewModel.transaksiList,
             builder: (context, snapshot) {
@@ -162,9 +159,7 @@ class _KeuanganState extends State<Keuangan> {
               final filteredList = viewModel.filterTransaksiList(
                 filteredByPeriode,
               );
-              int totalPemasukan = viewModel.calculateTotalPemasukan(
-                filteredByPeriode,
-              );
+              int saldoKas = viewModel.calculateSaldoKas(filteredByPeriode);
               int totalTunggakan = viewModel.calculateTotalTunggakan(
                 filteredByPeriode,
               );
@@ -180,9 +175,9 @@ class _KeuanganState extends State<Keuangan> {
                             onTap: _showFilterPeriodeDialog,
                             child: AppTheme.buildStatCard(
                               'Kas',
-                              Formatters.formatRupiah(totalPemasukan),
+                              Formatters.formatRupiah(saldoKas),
                               _selectedPeriode == 'Semua'
-                                  ? 'Total Lunas'
+                                  ? 'Uang Kas'
                                   : _selectedPeriode,
                             ),
                           ),
@@ -214,7 +209,7 @@ class _KeuanganState extends State<Keuangan> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 18),
 
                     if (filteredList.isEmpty)
                       const Padding(
@@ -238,7 +233,6 @@ class _KeuanganState extends State<Keuangan> {
             },
           ),
 
-          // FAB untuk Input Pembayaran - hanya tampil jika punya akses
           floatingActionButton: !_canInputPembayaran
               ? null
               : (_isSpeedDialOpen
@@ -392,20 +386,18 @@ class _KeuanganState extends State<Keuangan> {
         child: Column(
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         data.namaWarga,
                         style: const TextStyle(
                           color: AppTheme.textBlack,
                           fontSize: 16,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
@@ -420,7 +412,7 @@ class _KeuanganState extends State<Keuangan> {
                       style: const TextStyle(
                         color: AppTheme.primaryBlue,
                         fontSize: 16,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
@@ -433,10 +425,7 @@ class _KeuanganState extends State<Keuangan> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            // Collapsed state keeps clean; status & meta shown only when expanded
 
-            // TOMBOL ACTION (Hanya muncul jika belum lunas dan belum expanded)
             if (!isLunas && _canInputPembayaran && !isExpanded)
               Align(
                 alignment: Alignment.centerLeft,
@@ -467,13 +456,11 @@ class _KeuanganState extends State<Keuangan> {
                 ),
               ),
 
-            // EXPANDED AREA
             if (isExpanded) ...[
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1),
               ),
-              // Meta info shown only when expanded
               Row(
                 children: [
                   Icon(
@@ -674,3 +661,4 @@ class _KeuanganState extends State<Keuangan> {
     );
   }
 }
+

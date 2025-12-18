@@ -1,3 +1,4 @@
+﻿import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -9,6 +10,7 @@ class KeuanganViewModel extends ChangeNotifier {
   final KeuanganService _keuanganService = KeuanganService();
   final WargaService _wargaService = WargaService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  late final StreamSubscription<User?> _authSub;
 
   bool _showTransaksi = true;
   bool get showTransaksi => _showTransaksi;
@@ -29,6 +31,14 @@ class KeuanganViewModel extends ChangeNotifier {
       ['rt', 'rw', 'bendahara', 'admin'].contains(_userRole);
 
   KeuanganViewModel() {
+    _authSub = _auth.authStateChanges().listen((user) {
+      if (user == null) {
+        _userRole = 'warga';
+        notifyListeners();
+      } else {
+        fetchUserRole();
+      }
+    });
     fetchUserRole();
   }
 
@@ -174,6 +184,8 @@ class KeuanganViewModel extends ChangeNotifier {
     required String metode,
     required String status,
     required DateTime tanggalBayar,
+    String? wargaId,
+    String? namaWarga,
   }) async {
     await _keuanganService.updateKeuangan(
       id: id,
@@ -185,6 +197,8 @@ class KeuanganViewModel extends ChangeNotifier {
       metode: metode,
       status: status,
       tanggalBayar: tanggalBayar,
+      wargaId: wargaId,
+      namaWarga: namaWarga,
     );
   }
 
@@ -212,6 +226,13 @@ class KeuanganViewModel extends ChangeNotifier {
         .fold(0, (jumlah, item) => jumlah + item.nominal);
   }
 
+  // Hitung Saldo Kas (Pemasukan Lunas - Pengeluaran)
+  int calculateSaldoKas(List<KeuanganModel> allData) {
+    final pemasukan = calculateTotalPemasukan(allData);
+    final pengeluaran = calculateTotalPengeluaran(allData);
+    return pemasukan - pengeluaran;
+  }
+
   // Hitung Tunggakan (Status Pending)
   int calculateTotalTunggakan(List<KeuanganModel> allData) {
     return allData
@@ -221,5 +242,11 @@ class KeuanganViewModel extends ChangeNotifier {
 
   int countPendingTransactions(List<KeuanganModel> allData) {
     return allData.where((item) => item.status == 'pending').length;
+  }
+
+  @override
+  void dispose() {
+    _authSub.cancel();
+    super.dispose();
   }
 }

@@ -1,3 +1,4 @@
+﻿import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,6 +8,7 @@ import '../models/warga_model.dart';
 class DataWargaViewModel extends ChangeNotifier {
   final IWargaService _wargaService;
   final FirebaseAuth _auth;
+  late final StreamSubscription<User?>? _authSub;
 
   int _currentIndex = 1;
   int get currentIndex => _currentIndex;
@@ -31,6 +33,15 @@ class DataWargaViewModel extends ChangeNotifier {
     bool fetchRoleOnInit = true,
   }) : _wargaService = wargaService ?? WargaService(),
        _auth = auth ?? FirebaseAuth.instance {
+    _authSub = _auth.authStateChanges().listen((user) {
+      if (user == null) {
+        _userRole = 'warga';
+        notifyListeners();
+      } else {
+        fetchUserRole();
+      }
+    });
+
     if (fetchRoleOnInit) {
       fetchUserRole(); // Panggil saat inisialisasi
     }
@@ -230,5 +241,11 @@ class DataWargaViewModel extends ChangeNotifier {
           .toList();
     }
     return filtered;
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 }

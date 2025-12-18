@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -394,6 +394,7 @@ class _DashboardState extends State<AdminDashboard> {
 
     List<FlSpot> lunasSpots = [];
     List<FlSpot> pendingSpots = [];
+    List<FlSpot> pengeluaranSpots = [];
     double maxY = 0;
 
     // Buat spots untuk semua bulan (walaupun data kosong, tetap tampilkan)
@@ -401,12 +402,15 @@ class _DashboardState extends State<AdminDashboard> {
       final monthData = data.monthlyData[months[i]];
       final lunasValue = (monthData?['lunas'] ?? 0).toDouble();
       final pendingValue = (monthData?['pending'] ?? 0).toDouble();
+      final pengeluaranValue = (monthData?['pengeluaran'] ?? 0).toDouble();
 
       lunasSpots.add(FlSpot(i.toDouble(), lunasValue));
       pendingSpots.add(FlSpot(i.toDouble(), pendingValue));
+      pengeluaranSpots.add(FlSpot(i.toDouble(), pengeluaranValue));
 
       if (lunasValue > maxY) maxY = lunasValue;
       if (pendingValue > maxY) maxY = pendingValue;
+      if (pengeluaranValue > maxY) maxY = pengeluaranValue;
     }
 
     // Jika tidak ada data sama sekali, set maxY default
@@ -479,6 +483,29 @@ class _DashboardState extends State<AdminDashboard> {
                   belowBarData: BarAreaData(
                     show: true,
                     color: Colors.orange.withValues(alpha: 0.1),
+                  ),
+                ),
+                // Garis Pengeluaran (merah)
+                LineChartBarData(
+                  spots: pengeluaranSpots,
+                  isCurved: false,
+                  color: Colors.red,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      return FlDotCirclePainter(
+                        radius: 4,
+                        color: Colors.red,
+                        strokeWidth: 2,
+                        strokeColor: Colors.white,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: Colors.red.withValues(alpha: 0.1),
                   ),
                 ),
               ],
@@ -562,7 +589,12 @@ class _DashboardState extends State<AdminDashboard> {
                       final monthIndex = spot.x.toInt();
                       final monthName = months[monthIndex];
                       final isLunas = spot.barIndex == 0;
-                      final label = isLunas ? 'Lunas' : 'Pending';
+                      final isPending = spot.barIndex == 1;
+                      final label = isLunas
+                          ? 'Lunas'
+                          : isPending
+                          ? 'Pending'
+                          : 'Pengeluaran';
 
                       return LineTooltipItem(
                         '$monthName\n$label: ${Formatters.formatCompactRupiah(spot.y.toInt())}',
@@ -581,6 +613,14 @@ class _DashboardState extends State<AdminDashboard> {
         ),
         const SizedBox(height: 16),
         // Legend
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildLegendItem('Lunas', Colors.green),
+            _buildLegendItem('Pending', Colors.orange),
+            _buildLegendItem('Pengeluaran', Colors.red),
+          ],
+        ),
       ],
     );
   }

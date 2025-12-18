@@ -1,4 +1,4 @@
-class WargaModel {
+﻿class WargaModel {
   final String id;
   final String uidAkun; // TAMBAHAN: ID Akun Login Firebase
   final String nama;
@@ -63,3 +63,4 @@ class WargaModel {
     };
   }
 }
+

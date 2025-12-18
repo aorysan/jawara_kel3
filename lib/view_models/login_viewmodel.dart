@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import '../services/auth_service.dart';
 import '../utils/auth_helper.dart';
 
@@ -31,7 +31,8 @@ class LoginViewModel extends ChangeNotifier {
       // 1. Login ke Firebase Auth
       await _authService.signIn(email: email.trim(), password: password.trim());
 
-      // 2. Ambil dan cache role user
+      // 2. CLEAR cache lama dulu, baru fetch role baru
+      AuthHelper.clearCache();
       await AuthHelper.initializeUserPermissions();
       _userRole = AuthHelper.getCachedRole();
 

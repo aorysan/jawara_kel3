@@ -1,4 +1,4 @@
-class UserModel {
+﻿class UserModel {
   final String uid;
   final String email;
   final String nama;
@@ -26,3 +26,4 @@ class UserModel {
     return {'uid': uid, 'email': email, 'nama_lengkap': nama, 'role': role};
   }
 }
+

@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AktivitasModel {
   final String? id;
@@ -45,3 +45,4 @@ class AktivitasModel {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }
+

@@ -1,4 +1,4 @@
-class VegetableCleanlinessModel {
+﻿class VegetableCleanlinessModel {
   final String status;
   final CleanlinessData? data; // Bisa null jika API gagal
 
@@ -91,3 +91,4 @@ class Probabilities {
     return {'bersih': bersih, 'kotor': kotor};
   }
 }
+

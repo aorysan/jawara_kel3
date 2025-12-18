@@ -1,4 +1,4 @@
-/// Cloudinary Configuration
+﻿/// Cloudinary Configuration
 /// Ganti dengan credentials dari Cloudinary dashboard Anda
 class CloudinaryConfig {
   // IMPORTANT: Ganti nilai ini dengan credentials Cloudinary Anda
@@ -22,3 +22,4 @@ class CloudinaryConfig {
   // - 'backend': Gunakan backend API untuk auto-delete (jika tersedia)
   static const String deleteStrategy = 'soft'; // 'soft' atau 'backend'
 }
+

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 /// Theme dan konstanta design untuk aplikasi RT/RW Manager
 class AppTheme {
@@ -338,23 +338,7 @@ class AppTheme {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title, style: titleMedium),
-                    if (userRole != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Role: $userRole',
-                        style: const TextStyle(color: accentBlue, fontSize: 12),
-                      ),
-                    ],
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(color: accentBlue, fontSize: 14),
-                      ),
-                    ],
-                  ],
+                  children: [Text(title, style: titleMedium)],
                 ),
               ),
               GestureDetector(
@@ -575,3 +559,4 @@ class AppTheme {
     );
   }
 }
+

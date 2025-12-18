@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import '../models/marketplace_model.dart';
@@ -182,3 +182,4 @@ class MarketplaceService {
     }
   }
 }
+

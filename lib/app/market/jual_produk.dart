@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'package:image_picker/image_picker.dart';
@@ -160,8 +160,8 @@ class _JualProdukPageState extends State<JualProdukPage> {
                       const SizedBox(height: 6),
                       Text(
                         isBersih
-                            ? '✓ Foto dapat digunakan untuk upload produk'
-                            : '✗ Foto tidak dapat digunakan. Silakan upload foto sayuran yang bersih.',
+                            ? 'âœ“ Foto dapat digunakan untuk upload produk'
+                            : 'âœ— Foto tidak dapat digunakan. Silakan upload foto sayuran yang bersih.',
                         style: TextStyle(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
@@ -461,7 +461,7 @@ class _JualProdukPageState extends State<JualProdukPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              "Sayuran Bersih ✓",
+                              "Sayuran Bersih âœ“",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green,
@@ -687,3 +687,4 @@ class _JualProdukPageState extends State<JualProdukPage> {
     );
   }
 }
+

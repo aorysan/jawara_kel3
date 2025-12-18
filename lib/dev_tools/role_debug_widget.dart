@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../utils/auth_helper.dart';
 
 /// Widget untuk debugging - menampilkan role user saat ini
@@ -25,7 +25,7 @@ class RoleDebugWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            '🐛 DEBUG INFO',
+            'ðŸ› DEBUG INFO',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
@@ -66,3 +66,4 @@ class RoleDebugWidget extends StatelessWidget {
     );
   }
 }
+

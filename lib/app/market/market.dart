@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -321,7 +321,7 @@ class _MarketState extends State<Market> {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          "• ${product.namaPenjual}",
+                          "â€¢ ${product.namaPenjual}",
                           style: const TextStyle(
                             color: AppTheme.accentBlue,
                             fontSize: 10,
@@ -360,3 +360,4 @@ class _MarketState extends State<Market> {
     );
   }
 }
+

@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/keuangan_model.dart';
 
 class KeuanganService {
@@ -88,11 +88,13 @@ class KeuanganService {
     required String metode,
     required String status,
     required DateTime tanggalBayar,
+    String? wargaId,
+    String? namaWarga,
   }) async {
     try {
       await _keuanganRef.doc(id).update({
         'judul': judul,
-        'nama_pembayar': judul,
+        'nama_pembayar': namaWarga ?? judul,
         'jenis': jenis,
         'kategori': kategori,
         'nominal': nominal,
@@ -100,6 +102,8 @@ class KeuanganService {
         'metode_bayar': metode,
         'status': status,
         'tanggal_bayar': Timestamp.fromDate(tanggalBayar),
+        'warga_id':
+            wargaId ?? '', // Set empty string jika tidak ada warga_id spesifik
         'updated_at': FieldValue.serverTimestamp(),
       });
     } catch (e) {
