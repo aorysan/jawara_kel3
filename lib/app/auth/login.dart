@@ -255,4 +255,3 @@ class _LabeledBox extends StatelessWidget {
     );
   }
 }
-
