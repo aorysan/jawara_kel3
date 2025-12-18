@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kampung_ku/app/data_warga/data_warga.dart';
 import 'package:kampung_ku/view_models/data_warga_viewmodel.dart';
@@ -97,4 +97,3 @@ void main() {
     });
   });
 }
-

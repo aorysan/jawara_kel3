@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 /// Theme dan konstanta design untuk aplikasi RT/RW Manager
 class AppTheme {
@@ -559,4 +559,3 @@ class AppTheme {
     );
   }
 }
-

@@ -1,4 +1,4 @@
-﻿import 'dart:io' if (dart.library.html) 'dart:html' as io;
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'package:cloudinary_public/cloudinary_public.dart';
 import 'package:flutter/foundation.dart';
 import '../utils/cloudinary_config.dart';
@@ -221,4 +221,3 @@ class CloudinaryService {
     }
   }
 }
-

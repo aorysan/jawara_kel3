@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'package:image_picker/image_picker.dart';
@@ -687,4 +687,3 @@ class _JualProdukPageState extends State<JualProdukPage> {
     );
   }
 }
-

@@ -1,4 +1,4 @@
-﻿import 'dart:io' if (dart.library.html) 'dart:html' as io;
+import 'dart:io' if (dart.library.html) 'dart:html' as io;
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../models/vegetable_cleanliness_model.dart';
@@ -96,4 +96,3 @@ class VegetableCleanlinessService {
     return data.isBersih();
   }
 }
-

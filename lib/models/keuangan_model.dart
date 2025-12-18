@@ -1,4 +1,4 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class KeuanganModel {
   final String id;
@@ -62,4 +62,3 @@ class KeuanganModel {
     };
   }
 }
-

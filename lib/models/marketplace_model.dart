@@ -1,4 +1,4 @@
-﻿class MarketplaceModel {
+class MarketplaceModel {
   final String id;
   final String penjualId;
   final String namaPenjual; // Biar tahu siapa yang jual
@@ -49,4 +49,3 @@
     };
   }
 }
-

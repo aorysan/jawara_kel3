@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../models/keuangan_model.dart';
 import '../../utils/formatters.dart';
@@ -190,4 +190,3 @@ class DetailKeuanganPage extends StatelessWidget {
     );
   }
 }
-

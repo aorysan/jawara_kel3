@@ -1,4 +1,4 @@
-﻿class DashboardModel {
+class DashboardModel {
   final int totalWarga;
   final int totalPemasukan; // Uang Masuk (Lunas)
   final int totalTunggakan; // Uang Pending
@@ -31,4 +31,3 @@
     );
   }
 }
-

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/aktivitas_model.dart';
 
@@ -102,4 +102,3 @@ class AktivitasService {
         );
   }
 }
-

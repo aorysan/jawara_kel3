@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:kampung_ku/models/warga_model.dart'; // Cek nama package kamu!
 
 void main() {
@@ -161,4 +161,3 @@ void main() {
     });
   });
 }
-

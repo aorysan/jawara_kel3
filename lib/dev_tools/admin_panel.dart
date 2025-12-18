@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -281,4 +281,3 @@ class _TestScreenState extends State<TestScreen> {
     );
   }
 }
-

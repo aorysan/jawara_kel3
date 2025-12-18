@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 /// Unit Test untuk Permission Keuangan
 ///
@@ -130,4 +130,3 @@ void main() {
     });
   });
 }
-
