@@ -3,7 +3,43 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/warga_model.dart';
 
-class WargaService {
+/// Interface layanan warga agar bisa di-mock pada pengujian
+abstract class IWargaService {
+  Future<void> tambahWarga({
+    required String nama,
+    required String nik,
+    required String noKK,
+    required String email,
+    required String alamat,
+    required String rt,
+    required String rw,
+    required String jenisKelamin,
+    String? fotoUrl,
+  });
+
+  Stream<List<WargaModel>> getWargaList();
+
+  Future<void> updateWarga({
+    required String id,
+    required String nama,
+    required String nik,
+    required String alamat,
+    required String rt,
+    required String rw,
+    required String jenisKelamin,
+    required String uidAkun,
+    required String newRole,
+    required String fotoUrl,
+  });
+
+  Future<void> mutasiKeluar({
+    required String id,
+    required String alasan,
+    required DateTime tanggalKeluar,
+  });
+}
+
+class WargaService implements IWargaService {
   final CollectionReference _wargaRef = FirebaseFirestore.instance.collection(
     'warga_data',
   );
@@ -12,6 +48,7 @@ class WargaService {
   );
 
   // --- FUNGSI TAMBAH WARGA + BUAT AKUN LOGIN ---
+  @override
   Future<void> tambahWarga({
     required String nama,
     required String nik,
@@ -85,6 +122,7 @@ class WargaService {
     }
   }
 
+  @override
   Stream<List<WargaModel>> getWargaList() {
     return _wargaRef.orderBy('created_at', descending: true).snapshots().map((
       snapshot,
@@ -96,6 +134,7 @@ class WargaService {
   }
 
   // --- UPDATE WARGA (PROFIL & JABATAN) ---
+  @override
   Future<void> updateWarga({
     required String id,
     required String nama,
@@ -140,6 +179,7 @@ class WargaService {
   }
 
   // --- MUTASI KELUAR (NONAKTIFKAN WARGA & AKUN) ---
+  @override
   Future<void> mutasiKeluar({
     required String id,
     required String alasan,

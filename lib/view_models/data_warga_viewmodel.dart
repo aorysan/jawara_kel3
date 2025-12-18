@@ -5,8 +5,8 @@ import '../services/warga_service.dart';
 import '../models/warga_model.dart';
 
 class DataWargaViewModel extends ChangeNotifier {
-  final WargaService _wargaService = WargaService();
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final IWargaService _wargaService;
+  final FirebaseAuth _auth;
 
   int _currentIndex = 1;
   int get currentIndex => _currentIndex;
@@ -25,8 +25,15 @@ class DataWargaViewModel extends ChangeNotifier {
   // RT, RW, Bendahara hanya bisa melihat
   bool get canManageWarga => ['sekretaris', 'admin'].contains(_userRole);
 
-  DataWargaViewModel() {
-    fetchUserRole(); // Panggil saat inisialisasi
+  DataWargaViewModel({
+    IWargaService? wargaService,
+    FirebaseAuth? auth,
+    bool fetchRoleOnInit = true,
+  }) : _wargaService = wargaService ?? WargaService(),
+       _auth = auth ?? FirebaseAuth.instance {
+    if (fetchRoleOnInit) {
+      fetchUserRole(); // Panggil saat inisialisasi
+    }
   }
 
   // --- REFRESH ROLE ---
