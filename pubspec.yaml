@@ -112,7 +112,7 @@ flutter:
 
 flutter_launcher_icons:
   # Path ke gambar logo Anda
-  image_path: "assets/jawara.jpg"
+  image_path: "assets/Logo_KampungKu.png"
 
   # Tentukan platform mana saja yang ingin Anda ganti logonya
   android: true
