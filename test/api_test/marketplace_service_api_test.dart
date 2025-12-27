@@ -13,39 +13,32 @@ void main() {
     });
 
     group('CREATE - Tambah Produk', () {
-      test(
-        'API-MARKET-001: Tambah produk dengan data lengkap berhasil',
-        () async {
-          // Arrange
-          const testData = {
-            'penjual_id': 'penjual123',
-            'nama_penjual': 'Bu Siti',
-            'nama_produk': 'Nasi Goreng Spesial',
-            'deskripsi': 'Nasi goreng dengan bumbu rahasia',
-            'harga': 15000,
-            'kategori': 'Makanan',
-            'foto_url': 'https://cloudinary.com/test.jpg',
-            'rating': 0.0,
-          };
+      test('API-MARKET-001: Tambah produk dengan data lengkap berhasil', () async {
+        // Arrange
+        const testData = {
+          'penjual_id': 'penjual123',
+          'nama_penjual': 'Bu Siti',
+          'nama_produk': 'Nasi Goreng Spesial',
+          'deskripsi': 'Nasi goreng dengan bumbu rahasia',
+          'harga': 15000,
+          'kategori': 'Makanan',
+          'foto_url': 'https://cloudinary.com/test.jpg',
+          'rating': 0.0,
+        };
 
-          // Act
-          await fakeFirestore.collection('marketplace_produk').add(testData);
-
-          // Assert
-          final snapshot = await fakeFirestore
-              .collection('marketplace_produk')
-              .get();
-          expect(snapshot.docs.length, 1);
-          expect(
-            snapshot.docs.first.data()['nama_produk'],
-            'Nasi Goreng Spesial',
-          );
-        },
-      );
+        // Act
+        await fakeFirestore.collection('marketplace_produk').add(testData);
+        
+        // Assert
+        final snapshot = await fakeFirestore.collection('marketplace_produk').get();
+        expect(snapshot.docs.length, 1);
+        expect(snapshot.docs.first.data()['nama_produk'], 'Nasi Goreng Spesial');
+      });
 
       test('API-MARKET-002: Validasi harga harus positif', () async {
         const invalidHarga = -5000;
         const validHarga = 15000;
+        
 
         expect(invalidHarga > 0, false);
         expect(validHarga > 0, true);
@@ -54,6 +47,7 @@ void main() {
       test('API-MARKET-003: Validasi nama produk tidak boleh kosong', () async {
         const emptyName = '';
         const validName = 'Nasi Goreng';
+        
 
         expect(emptyName.isNotEmpty, false);
         expect(validName.isNotEmpty, true);
@@ -62,9 +56,7 @@ void main() {
 
     group('READ - Get Produk List', () {
       test('API-MARKET-006: Get semua produk (list kosong)', () async {
-        final snapshot = await fakeFirestore
-            .collection('marketplace_produk')
-            .get();
+        final snapshot = await fakeFirestore.collection('marketplace_produk').get();
         expect(snapshot.docs, isEmpty);
       });
 
@@ -91,6 +83,7 @@ void main() {
 
       test('API-MARKET-009: Get produk by penjual', () async {
         const penjualId = 'penjual123';
+        
 
         await fakeFirestore.collection('marketplace_produk').add({
           'penjual_id': penjualId,
@@ -110,19 +103,17 @@ void main() {
 
     group('UPDATE - Update Produk', () {
       test('API-MARKET-010: Update produk berhasil', () async {
-        final docRef = await fakeFirestore.collection('marketplace_produk').add(
-          {'nama_produk': 'Produk Lama', 'harga': 10000},
-        );
+        final docRef = await fakeFirestore.collection('marketplace_produk').add({
+          'nama_produk': 'Produk Lama',
+          'harga': 10000,
+        });
 
-        await fakeFirestore
-            .collection('marketplace_produk')
-            .doc(docRef.id)
-            .update({'nama_produk': 'Produk Baru', 'harga': 15000});
-
-        final updated = await fakeFirestore
-            .collection('marketplace_produk')
-            .doc(docRef.id)
-            .get();
+        await fakeFirestore.collection('marketplace_produk').doc(docRef.id).update({
+          'nama_produk': 'Produk Baru',
+          'harga': 15000,
+        });
+        
+        final updated = await fakeFirestore.collection('marketplace_produk').doc(docRef.id).get();
         expect(updated.data()?['nama_produk'], 'Produk Baru');
         expect(updated.data()?['harga'], 15000);
       });
@@ -130,19 +121,14 @@ void main() {
 
     group('DELETE - Hapus Produk', () {
       test('API-MARKET-014: Hapus produk berhasil', () async {
-        final docRef = await fakeFirestore.collection('marketplace_produk').add(
-          {'nama_produk': 'Produk Akan Dihapus', 'harga': 10000},
-        );
+        final docRef = await fakeFirestore.collection('marketplace_produk').add({
+          'nama_produk': 'Produk Akan Dihapus',
+          'harga': 10000,
+        });
 
-        await fakeFirestore
-            .collection('marketplace_produk')
-            .doc(docRef.id)
-            .delete();
-
-        final deleted = await fakeFirestore
-            .collection('marketplace_produk')
-            .doc(docRef.id)
-            .get();
+        await fakeFirestore.collection('marketplace_produk').doc(docRef.id).delete();
+        
+        final deleted = await fakeFirestore.collection('marketplace_produk').doc(docRef.id).get();
         expect(deleted.exists, false);
       });
     });
@@ -154,9 +140,7 @@ void main() {
           'kategori': 'Makanan',
         });
 
-        final allDocs = await fakeFirestore
-            .collection('marketplace_produk')
-            .get();
+        final allDocs = await fakeFirestore.collection('marketplace_produk').get();
         final filtered = allDocs.docs.where((doc) {
           final nama = doc.data()['nama_produk'] as String;
           return nama.toLowerCase().contains('nasi');
@@ -218,13 +202,10 @@ void main() {
             .where('kategori', isEqualTo: 'Makanan')
             .get();
 
-        final avgHarga =
-            snapshot.docs.fold<int>(
-              0,
-              // ignore: avoid_types_as_parameter_names
-              (sum, doc) => sum + (doc.data()['harga'] as int),
-            ) /
-            snapshot.docs.length;
+        final avgHarga = snapshot.docs.fold<int>(
+          0,
+          (sum, doc) => sum + (doc.data()['harga'] as int),
+        ) / snapshot.docs.length;
 
         expect(avgHarga, 15000);
       });
@@ -234,21 +215,21 @@ void main() {
       test('API-MARKET-028: Validasi harga minimal', () {
         const minHarga = 1000;
         const testHarga = 500;
-
+        
         expect(testHarga >= minHarga, false);
       });
 
       test('API-MARKET-030: Validasi kategori valid', () {
         const validKategori = ['Makanan', 'Minuman', 'Jasa', 'Kebutuhan'];
         const testKategori = 'Makanan';
-
+        
         expect(validKategori.contains(testKategori), true);
       });
 
       test('API-MARKET-031: Validasi rating range', () {
         const validRating = 4.5;
         const invalidRating = 6.0;
-
+        
         expect(validRating >= 0 && validRating <= 5, true);
         expect(invalidRating >= 0 && invalidRating <= 5, false);
       });
@@ -256,9 +237,7 @@ void main() {
 
     group('ERROR HANDLING', () {
       test('API-MARKET-034: Handle collection kosong', () async {
-        final snapshot = await fakeFirestore
-            .collection('marketplace_produk')
-            .get();
+        final snapshot = await fakeFirestore.collection('marketplace_produk').get();
         expect(snapshot.docs, isEmpty);
       });
 
@@ -267,7 +246,7 @@ void main() {
             .collection('marketplace_produk')
             .doc('non_existent')
             .get();
-
+        
         expect(doc.exists, false);
       });
     });
