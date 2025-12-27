@@ -204,7 +204,7 @@ void main() {
 
         final avgHarga = snapshot.docs.fold<int>(
           0,
-          (sum, doc) => sum + (doc.data()['harga'] as int),
+          (jumlah, doc) => jumlah + (doc.data()['harga'] as int),
         ) / snapshot.docs.length;
 
         expect(avgHarga, 15000);

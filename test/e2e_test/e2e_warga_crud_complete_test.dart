@@ -117,10 +117,6 @@ void main() {
           final formFields = find.byType(TextFormField);
           expect(formFields.evaluate().length, greaterThan(0));
 
-          // TODO: Implement actual update
-          // 1. Change alamat field
-          // 2. Tap submit
-          // 3. Verify data updated di list
         }
       },
     );
@@ -163,8 +159,6 @@ void main() {
                 await tester.pump();
                 await tester.pump(const Duration(seconds: 1));
 
-                // Verify warga hilang dari list
-                // TODO: Verify by checking specific warga not in list anymore
               }
             }
           }
