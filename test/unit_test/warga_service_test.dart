@@ -4,7 +4,6 @@ import 'package:kampung_ku/models/warga_model.dart';
 
 void main() {
   group('WargaService Unit Tests', () {
-
     group('Model Conversion Tests', () {
       test('Should convert Firestore data to WargaModel correctly', () {
         // Arrange
