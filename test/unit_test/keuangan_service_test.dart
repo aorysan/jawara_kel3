@@ -1,17 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:jawara_kel3/services/keuangan_service.dart';
-import 'package:jawara_kel3/models/keuangan_model.dart';
+import 'package:kampung_ku/services/keuangan_service.dart';
+import 'package:kampung_ku/models/keuangan_model.dart';
 
 void main() {
   group('KeuanganService Unit Tests', () {
-    late FakeFirebaseFirestore fakeFirestore;
-    late KeuanganService keuanganService;
-
-    setUp(() {
-      fakeFirestore = FakeFirebaseFirestore();
-    });
 
     group('Model Conversion Tests', () {
       test('Should convert Firestore data to KeuanganModel correctly', () {
@@ -42,9 +35,7 @@ void main() {
 
       test('Should handle missing optional fields with defaults', () {
         // Arrange - Data minimal
-        final minimalData = {
-          'tanggal_bayar': Timestamp.now(),
-        };
+        final minimalData = {'tanggal_bayar': Timestamp.now()};
 
         // Act
         final keuangan = KeuanganModel.fromMap(minimalData, 'transaksi_456');
@@ -80,13 +71,10 @@ void main() {
     group('Data Structure Validation', () {
       test('Should validate all status types', () {
         final statuses = ['pending', 'lunas', 'ditolak'];
-        
+
         for (var status in statuses) {
-          final data = {
-            'status': status,
-            'tanggal_bayar': Timestamp.now(),
-          };
-          
+          final data = {'status': status, 'tanggal_bayar': Timestamp.now()};
+
           final keuangan = KeuanganModel.fromMap(data, 'test_$status');
           expect(keuangan.status, status);
         }
@@ -94,13 +82,13 @@ void main() {
 
       test('Should validate all metode pembayaran types', () {
         final metodes = ['tunai', 'transfer'];
-        
+
         for (var metode in metodes) {
           final data = {
             'metode_bayar': metode,
             'tanggal_bayar': Timestamp.now(),
           };
-          
+
           final keuangan = KeuanganModel.fromMap(data, 'test_$metode');
           expect(keuangan.metode, metode);
         }
@@ -108,13 +96,10 @@ void main() {
 
       test('Should handle various nominal values', () {
         final nominalValues = [0, 10000, 50000, 100000, 500000, 1000000];
-        
+
         for (var nominal in nominalValues) {
-          final data = {
-            'nominal': nominal,
-            'tanggal_bayar': Timestamp.now(),
-          };
-          
+          final data = {'nominal': nominal, 'tanggal_bayar': Timestamp.now()};
+
           final keuangan = KeuanganModel.fromMap(data, 'test_nominal');
           expect(keuangan.nominal, nominal);
         }
@@ -128,13 +113,10 @@ void main() {
           '01/2025',
           'Jan 2025',
         ];
-        
+
         for (var month in months) {
-          final data = {
-            'bulan': month,
-            'tanggal_bayar': Timestamp.now(),
-          };
-          
+          final data = {'bulan': month, 'tanggal_bayar': Timestamp.now()};
+
           final keuangan = KeuanganModel.fromMap(data, 'test_month');
           expect(keuangan.bulan, month);
         }
@@ -149,6 +131,9 @@ void main() {
           id: 'test_id',
           wargaId: 'warga_123',
           namaWarga: 'Siti Aminah',
+          judul: 'Pembayaran Iuran',
+          jenis: 'pemasukan',
+          kategori: 'iuran',
           bulan: 'Desember 2025',
           nominal: 75000,
           status: 'lunas',
@@ -175,6 +160,9 @@ void main() {
           id: 'should_not_appear',
           wargaId: 'warga_123',
           namaWarga: 'Test',
+          judul: 'Test Transaction',
+          jenis: 'pengeluaran',
+          kategori: 'belanja',
           bulan: 'Test',
           nominal: 10000,
           status: 'pending',
@@ -250,10 +238,7 @@ void main() {
       });
 
       test('Should handle zero nominal', () {
-        final data = {
-          'nominal': 0,
-          'tanggal_bayar': Timestamp.now(),
-        };
+        final data = {'nominal': 0, 'tanggal_bayar': Timestamp.now()};
 
         final keuangan = KeuanganModel.fromMap(data, 'zero_nominal');
         expect(keuangan.nominal, 0);
@@ -278,9 +263,7 @@ void main() {
       });
 
       test('Should handle null values with defaults', () {
-        final nullData = {
-          'tanggal_bayar': Timestamp.now(),
-        };
+        final nullData = {'tanggal_bayar': Timestamp.now()};
 
         final keuangan = KeuanganModel.fromMap(nullData, 'null_test');
         expect(keuangan.wargaId, '');
@@ -292,13 +275,10 @@ void main() {
 
       test('Should handle wargaId for different warga', () {
         final wargaIds = ['warga_001', 'warga_002', 'warga_999'];
-        
+
         for (var wargaId in wargaIds) {
-          final data = {
-            'warga_id': wargaId,
-            'tanggal_bayar': Timestamp.now(),
-          };
-          
+          final data = {'warga_id': wargaId, 'tanggal_bayar': Timestamp.now()};
+
           final keuangan = KeuanganModel.fromMap(data, 'test_id');
           expect(keuangan.wargaId, wargaId);
         }
@@ -308,9 +288,7 @@ void main() {
     group('Date Handling Tests', () {
       test('Should handle past dates', () {
         final pastDate = DateTime(2025, 1, 1);
-        final data = {
-          'tanggal_bayar': Timestamp.fromDate(pastDate),
-        };
+        final data = {'tanggal_bayar': Timestamp.fromDate(pastDate)};
 
         final keuangan = KeuanganModel.fromMap(data, 'past_date');
         expect(keuangan.tanggalBayar.year, 2025);
@@ -320,9 +298,7 @@ void main() {
 
       test('Should handle current date', () {
         final now = DateTime.now();
-        final data = {
-          'tanggal_bayar': Timestamp.fromDate(now),
-        };
+        final data = {'tanggal_bayar': Timestamp.fromDate(now)};
 
         final keuangan = KeuanganModel.fromMap(data, 'current_date');
         expect(keuangan.tanggalBayar.year, now.year);
@@ -341,20 +317,17 @@ void main() {
     group('Nominal Calculation Tests', () {
       test('Should correctly store and retrieve various nominal amounts', () {
         final amounts = [
-          5000,   // 5 ribu
-          10000,  // 10 ribu
-          25000,  // 25 ribu
-          50000,  // 50 ribu
+          5000, // 5 ribu
+          10000, // 10 ribu
+          25000, // 25 ribu
+          50000, // 50 ribu
           100000, // 100 ribu
           200000, // 200 ribu
         ];
 
         for (var amount in amounts) {
-          final data = {
-            'nominal': amount,
-            'tanggal_bayar': Timestamp.now(),
-          };
-          
+          final data = {'nominal': amount, 'tanggal_bayar': Timestamp.now()};
+
           final keuangan = KeuanganModel.fromMap(data, 'amount_test');
           expect(keuangan.nominal, amount);
         }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:jawara_kel3/models/warga_model.dart';
+import 'package:kampung_ku/models/warga_model.dart';
 
 /// Integration tests for Warga MVP
 /// Tests integration between Model, Service layer, and ViewModel layer
@@ -58,15 +58,27 @@ void main() {
 
       setUp(() {
         testWargaList = [
-          WargaModel.fromMap(
-              {'nama': 'Ahmad', 'rt': '01', 'rw': '01', 'nik': '1111111111111111', 'no_kk': '2222222222222222'},
-              'w1'),
-          WargaModel.fromMap(
-              {'nama': 'Budi', 'rt': '02', 'rw': '01', 'nik': '3333333333333333', 'no_kk': '4444444444444444'},
-              'w2'),
-          WargaModel.fromMap(
-              {'nama': 'Citra', 'rt': '01', 'rw': '02', 'nik': '5555555555555555', 'no_kk': '6666666666666666'},
-              'w3'),
+          WargaModel.fromMap({
+            'nama': 'Ahmad',
+            'rt': '01',
+            'rw': '01',
+            'nik': '1111111111111111',
+            'no_kk': '2222222222222222',
+          }, 'w1'),
+          WargaModel.fromMap({
+            'nama': 'Budi',
+            'rt': '02',
+            'rw': '01',
+            'nik': '3333333333333333',
+            'no_kk': '4444444444444444',
+          }, 'w2'),
+          WargaModel.fromMap({
+            'nama': 'Citra',
+            'rt': '01',
+            'rw': '02',
+            'nik': '5555555555555555',
+            'no_kk': '6666666666666666',
+          }, 'w3'),
         ];
       });
 
@@ -91,12 +103,14 @@ void main() {
       });
 
       test('Should get unique RT list', () {
-        final uniqueRT = testWargaList.map((w) => w.rt).toSet().toList()..sort();
+        final uniqueRT = testWargaList.map((w) => w.rt).toSet().toList()
+          ..sort();
         expect(uniqueRT, ['01', '02']);
       });
 
       test('Should get unique RW list', () {
-        final uniqueRW = testWargaList.map((w) => w.rw).toSet().toList()..sort();
+        final uniqueRW = testWargaList.map((w) => w.rw).toSet().toList()
+          ..sort();
         expect(uniqueRW, ['01', '02']);
       });
     });
@@ -128,7 +142,7 @@ void main() {
         final validNIK = '1234567890123456'; // 16 digits
         final data = {'nama': 'Test', 'nik': validNIK};
         final warga = WargaModel.fromMap(data, 'test_id');
-        
+
         expect(warga.nik.length, 16);
       });
 
@@ -136,7 +150,7 @@ void main() {
         final validKK = '6543210987654321'; // 16 digits
         final data = {'nama': 'Test', 'no_kk': validKK};
         final warga = WargaModel.fromMap(data, 'test_id');
-        
+
         expect(warga.noKK.length, 16);
       });
 

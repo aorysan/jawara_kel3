@@ -1,22 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:jawara_kel3/services/warga_service.dart';
-import 'package:jawara_kel3/models/warga_model.dart';
+import 'package:kampung_ku/services/warga_service.dart';
+import 'package:kampung_ku/models/warga_model.dart';
 
 void main() {
   group('WargaService Unit Tests', () {
-    late FakeFirebaseFirestore fakeFirestore;
-    late WargaService wargaService;
-
-    setUp(() {
-      // Setup fake Firestore instance
-      fakeFirestore = FakeFirebaseFirestore();
-      
-      // We need to inject the fake firestore into WargaService
-      // Since WargaService uses FirebaseFirestore.instance directly,
-      // we'll create a testable version
-    });
 
     group('Model Conversion Tests', () {
       test('Should convert Firestore data to WargaModel correctly', () {
@@ -265,6 +252,7 @@ void main() {
           fotoUrl: 'https://example.com/photo.jpg',
           status: 'aktif',
           jenisKelamin: 'Laki-laki',
+          uidAkun: 'dummy_uid_123',
         );
 
         // Act
@@ -295,6 +283,7 @@ void main() {
           rt: '01',
           rw: '01',
           fotoUrl: 'https://test.com',
+          uidAkun: 'uid_123',
         );
 
         // Act

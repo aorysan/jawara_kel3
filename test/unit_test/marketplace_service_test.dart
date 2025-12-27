@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:jawara_kel3/services/marketplace_service.dart';
-import 'package:jawara_kel3/models/marketplace_model.dart';
+import 'package:kampung_ku/services/marketplace_service.dart';
+import 'package:kampung_ku/models/marketplace_model.dart';
 
 void main() {
   group('MarketplaceService Unit Tests', () {
@@ -70,7 +70,7 @@ void main() {
     group('Data Validation Tests', () {
       test('Should validate kategori field', () {
         final categories = ['Makanan', 'Minuman', 'Jasa', 'Kebutuhan'];
-        
+
         for (var category in categories) {
           final data = {'kategori': category};
           final product = MarketplaceModel.fromMap(data, 'test_id');
@@ -80,7 +80,7 @@ void main() {
 
       test('Should validate price range', () {
         final prices = [0, 5000, 10000, 50000, 100000];
-        
+
         for (var price in prices) {
           final data = {'harga': price};
           final product = MarketplaceModel.fromMap(data, 'test_id');
@@ -90,7 +90,7 @@ void main() {
 
       test('Should validate rating range', () {
         final ratings = [0.0, 2.5, 4.0, 4.5, 5.0];
-        
+
         for (var rating in ratings) {
           final data = {'rating': rating};
           final product = MarketplaceModel.fromMap(data, 'test_id');
@@ -101,30 +101,21 @@ void main() {
 
     group('Business Logic Tests', () {
       test('Should accept free products (price = 0)', () {
-        final data = {
-          'nama_produk': 'Free Sample',
-          'harga': 0,
-        };
+        final data = {'nama_produk': 'Free Sample', 'harga': 0};
 
         final product = MarketplaceModel.fromMap(data, 'free_id');
         expect(product.harga, 0);
       });
 
       test('Should accept products without rating (new)', () {
-        final data = {
-          'nama_produk': 'New Product',
-          'rating': 0.0,
-        };
+        final data = {'nama_produk': 'New Product', 'rating': 0.0};
 
         final product = MarketplaceModel.fromMap(data, 'new_id');
         expect(product.rating, 0.0);
       });
 
       test('Should handle high-priced items', () {
-        final data = {
-          'nama_produk': 'Premium Product',
-          'harga': 1000000,
-        };
+        final data = {'nama_produk': 'Premium Product', 'harga': 1000000};
 
         final product = MarketplaceModel.fromMap(data, 'premium_id');
         expect(product.harga, 1000000);
@@ -172,9 +163,7 @@ void main() {
 
     group('Photo URL Tests', () {
       test('Should use provided photo URL', () {
-        final data = {
-          'foto_url': 'https://example.com/photo.jpg',
-        };
+        final data = {'foto_url': 'https://example.com/photo.jpg'};
 
         final product = MarketplaceModel.fromMap(data, 'photo_id');
         expect(product.fotoUrl, 'https://example.com/photo.jpg');
@@ -183,7 +172,7 @@ void main() {
       test('Should generate default avatar when missing', () {
         final data = {'nama_produk': 'Test'};
         final product = MarketplaceModel.fromMap(data, 'test_id');
-        
+
         expect(product.fotoUrl, contains('ui-avatars.com'));
         expect(product.fotoUrl, contains('Item'));
       });
@@ -191,10 +180,7 @@ void main() {
 
     group('Seller Information Tests', () {
       test('Should track seller ID', () {
-        final data = {
-          'penjual_id': 'warga_123',
-          'nama_penjual': 'Bu Aminah',
-        };
+        final data = {'penjual_id': 'warga_123', 'nama_penjual': 'Bu Aminah'};
 
         final product = MarketplaceModel.fromMap(data, 'product_id');
         expect(product.penjualId, 'warga_123');
@@ -204,7 +190,7 @@ void main() {
       test('Should use default seller name when missing', () {
         final data = {'penjual_id': 'warga_456'};
         final product = MarketplaceModel.fromMap(data, 'product_id');
-        
+
         expect(product.namaPenjual, 'Warga');
       });
     });
@@ -263,7 +249,7 @@ void main() {
       test('Should convert integer rating to double', () {
         final data = {'rating': 4}; // Integer
         final product = MarketplaceModel.fromMap(data, 'test_id');
-        
+
         expect(product.rating, 4.0);
         expect(product.rating, isA<double>());
       });
@@ -271,7 +257,7 @@ void main() {
       test('Should handle decimal ratings', () {
         final data = {'rating': 4.7};
         final product = MarketplaceModel.fromMap(data, 'test_id');
-        
+
         expect(product.rating, 4.7);
       });
     });

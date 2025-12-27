@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/view_models/keuangan_viewmodel.dart';
-import 'package:jawara_kel3/models/keuangan_model.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:kampung_ku/view_models/keuangan_viewmodel.dart';
+import 'package:kampung_ku/models/keuangan_model.dart';
 
 void main() {
   group('KeuanganViewModel Unit Tests', () {
@@ -12,6 +11,9 @@ void main() {
       return [
         KeuanganModel(
           id: '1',
+          judul: 'Iuran Bulanan',
+          jenis: 'iuran',
+          kategori: 'wajib',
           wargaId: 'warga_001',
           namaWarga: 'Budi Santoso',
           bulan: 'Desember 2025',
@@ -22,6 +24,9 @@ void main() {
         ),
         KeuanganModel(
           id: '2',
+          judul: 'Iuran Bulanan',
+          jenis: 'iuran',
+          kategori: 'wajib',
           wargaId: 'warga_002',
           namaWarga: 'Siti Aminah',
           bulan: 'Desember 2025',
@@ -32,6 +37,9 @@ void main() {
         ),
         KeuanganModel(
           id: '3',
+          judul: 'Iuran Bulanan',
+          jenis: 'iuran',
+          kategori: 'wajib',
           wargaId: 'warga_003',
           namaWarga: 'Ahmad Zaki',
           bulan: 'November 2025',
@@ -42,6 +50,9 @@ void main() {
         ),
         KeuanganModel(
           id: '4',
+          judul: 'Iuran Bulanan',
+          jenis: 'iuran',
+          kategori: 'wajib',
           wargaId: 'warga_004',
           namaWarga: 'Dewi Lestari',
           bulan: 'Desember 2025',
@@ -128,10 +139,10 @@ void main() {
 
         // Act & Assert
         expect(viewModel.showTransaksi, true);
-        
+
         viewModel.setShowTransaksi(false);
         expect(viewModel.showTransaksi, false);
-        
+
         viewModel.setShowTransaksi(true);
         expect(viewModel.showTransaksi, true);
       });
@@ -168,7 +179,10 @@ void main() {
 
       test('canManageKeuangan should be false for Sekretaris role', () {
         viewModel = KeuanganViewModel();
-        expect(['rt', 'rw', 'bendahara', 'admin'].contains('sekretaris'), false);
+        expect(
+          ['rt', 'rw', 'bendahara', 'admin'].contains('sekretaris'),
+          false,
+        );
       });
     });
 
@@ -180,40 +194,49 @@ void main() {
         mockData = createMockKeuanganList();
       });
 
-      test('filterTransaksiList with showTransaksi=true should return all data', () {
-        // Arrange
-        viewModel.setShowTransaksi(true);
+      test(
+        'filterTransaksiList with showTransaksi=true should return all data',
+        () {
+          // Arrange
+          viewModel.setShowTransaksi(true);
 
-        // Act
-        final filtered = viewModel.filterTransaksiList(mockData);
+          // Act
+          final filtered = viewModel.filterTransaksiList(mockData);
 
-        // Assert
-        expect(filtered.length, 4);
-      });
+          // Assert
+          expect(filtered.length, 4);
+        },
+      );
 
-      test('filterTransaksiList with showTransaksi=false should return only pending', () {
-        // Arrange
-        viewModel.setShowTransaksi(false);
+      test(
+        'filterTransaksiList with showTransaksi=false should return only pending',
+        () {
+          // Arrange
+          viewModel.setShowTransaksi(false);
 
-        // Act
-        final filtered = viewModel.filterTransaksiList(mockData);
+          // Act
+          final filtered = viewModel.filterTransaksiList(mockData);
 
-        // Assert
-        expect(filtered.length, 2);
-        expect(filtered.every((item) => item.status == 'pending'), true);
-      });
+          // Assert
+          expect(filtered.length, 2);
+          expect(filtered.every((item) => item.status == 'pending'), true);
+        },
+      );
 
-      test('filterTransaksiList pending filter should only show pending transactions', () {
-        // Arrange
-        viewModel.setShowTransaksi(false);
+      test(
+        'filterTransaksiList pending filter should only show pending transactions',
+        () {
+          // Arrange
+          viewModel.setShowTransaksi(false);
 
-        // Act
-        final filtered = viewModel.filterTransaksiList(mockData);
+          // Act
+          final filtered = viewModel.filterTransaksiList(mockData);
 
-        // Assert
-        expect(filtered[0].status, 'pending');
-        expect(filtered[1].status, 'pending');
-      });
+          // Assert
+          expect(filtered[0].status, 'pending');
+          expect(filtered[1].status, 'pending');
+        },
+      );
     });
 
     group('Calculation Tests', () {
@@ -243,7 +266,9 @@ void main() {
 
       test('calculateTotalPemasukan with no lunas should return 0', () {
         // Arrange
-        final pendingOnly = mockData.where((t) => t.status == 'pending').toList();
+        final pendingOnly = mockData
+            .where((t) => t.status == 'pending')
+            .toList();
 
         // Act
         final total = viewModel.calculateTotalPemasukan(pendingOnly);
@@ -316,16 +341,22 @@ void main() {
         mockData = createMockKeuanganList();
       });
 
-      test('Total pemasukan + total tunggakan should equal total all nominal', () {
-        // Act
-        final pemasukan = viewModel.calculateTotalPemasukan(mockData);
-        final tunggakan = viewModel.calculateTotalTunggakan(mockData);
-        final totalAll = mockData.fold<int>(0, (sum, item) => sum + item.nominal);
+      test(
+        'Total pemasukan + total tunggakan should equal total all nominal',
+        () {
+          // Act
+          final pemasukan = viewModel.calculateTotalPemasukan(mockData);
+          final tunggakan = viewModel.calculateTotalTunggakan(mockData);
+          final totalAll = mockData.fold<int>(
+            0,
+            (sum, item) => sum + item.nominal,
+          );
 
-        // Assert
-        expect(pemasukan + tunggakan, totalAll);
-        expect(pemasukan + tunggakan, 275000);
-      });
+          // Assert
+          expect(pemasukan + tunggakan, totalAll);
+          expect(pemasukan + tunggakan, 275000);
+        },
+      );
 
       test('Count pending should match pending filter length', () {
         // Act
@@ -356,6 +387,9 @@ void main() {
         final singleData = [
           KeuanganModel(
             id: '1',
+            judul: 'Iuran Bulanan',
+            jenis: 'iuran',
+            kategori: 'wajib',
             wargaId: 'warga_001',
             namaWarga: 'Single Test',
             bulan: 'Desember 2025',
@@ -379,6 +413,9 @@ void main() {
         final largeData = List.generate(100, (index) {
           return KeuanganModel(
             id: 'id_$index',
+            judul: 'Iuran Bulanan',
+            jenis: 'iuran',
+            kategori: 'wajib',
             wargaId: 'warga_$index',
             namaWarga: 'Warga $index',
             bulan: 'Desember 2025',
@@ -406,6 +443,9 @@ void main() {
         final zeroData = [
           KeuanganModel(
             id: '1',
+            judul: 'Iuran Bulanan',
+            jenis: 'iuran',
+            kategori: 'wajib',
             wargaId: 'warga_001',
             namaWarga: 'Zero Test',
             bulan: 'Desember 2025',
@@ -429,6 +469,9 @@ void main() {
         final largeNominalData = [
           KeuanganModel(
             id: '1',
+            judul: 'Iuran Bulanan',
+            jenis: 'iuran',
+            kategori: 'wajib',
             wargaId: 'warga_001',
             namaWarga: 'Large Test',
             bulan: 'Desember 2025',
@@ -448,20 +491,23 @@ void main() {
     });
 
     group('Listener Notification Tests', () {
-      test('Multiple operations should trigger correct number of notifications', () {
-        // Arrange
-        viewModel = KeuanganViewModel();
-        int listenerCallCount = 0;
-        viewModel.addListener(() => listenerCallCount++);
+      test(
+        'Multiple operations should trigger correct number of notifications',
+        () {
+          // Arrange
+          viewModel = KeuanganViewModel();
+          int listenerCallCount = 0;
+          viewModel.addListener(() => listenerCallCount++);
 
-        // Act
-        viewModel.setCurrentIndex(0);
-        viewModel.setShowTransaksi(false);
-        viewModel.setCurrentIndex(2);
+          // Act
+          viewModel.setCurrentIndex(0);
+          viewModel.setShowTransaksi(false);
+          viewModel.setCurrentIndex(2);
 
-        // Assert
-        expect(listenerCallCount, 3);
-      });
+          // Assert
+          expect(listenerCallCount, 3);
+        },
+      );
 
       test('Setting same value should still notify listeners', () {
         // Arrange
@@ -485,6 +531,9 @@ void main() {
         final mixedData = [
           KeuanganModel(
             id: '1',
+            judul: 'Iuran Bulanan',
+            jenis: 'iuran',
+            kategori: 'wajib',
             wargaId: 'w1',
             namaWarga: 'Test 1',
             bulan: 'Dec',
@@ -495,6 +544,9 @@ void main() {
           ),
           KeuanganModel(
             id: '2',
+            judul: 'Iuran Bulanan',
+            jenis: 'iuran',
+            kategori: 'wajib',
             wargaId: 'w2',
             namaWarga: 'Test 2',
             bulan: 'Dec',
@@ -505,6 +557,9 @@ void main() {
           ),
           KeuanganModel(
             id: '3',
+            judul: 'Iuran Bulanan',
+            jenis: 'iuran',
+            kategori: 'wajib',
             wargaId: 'w3',
             namaWarga: 'Test 3',
             bulan: 'Dec',

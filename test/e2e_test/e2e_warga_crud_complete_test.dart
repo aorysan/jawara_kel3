@@ -56,114 +56,103 @@ void main() {
       },
     );
 
-    testWidgets(
-      'MVP-WARGA-002: User dapat VIEW detail warga',
-      (WidgetTester tester) async {
-        // Setup
-        await tester.pumpWidget(
-          MultiProvider(
-            providers: [
-              ChangeNotifierProvider(create: (_) => DashboardViewModel()),
-              ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
-            ],
-            child: const MaterialApp(
-              home: DataWargaPage(),
-            ),
-          ),
-        );
+    testWidgets('MVP-WARGA-002: User dapat VIEW detail warga', (
+      WidgetTester tester,
+    ) async {
+      // Setup
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => DashboardViewModel()),
+            ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
+          ],
+          child: const MaterialApp(home: DataWargaPage()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Action: Tap item warga di list untuk lihat detail
+      final wargaItems = find.byType(ListTile);
+      if (wargaItems.evaluate().isNotEmpty) {
+        await tester.tap(wargaItems.first);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        // Verify detail page/dialog muncul
+        // Expected: Nama, NIK, Alamat, Foto, dll tampil
+        // Note: Implementation depends on actual UI
+      }
+    });
+
+    testWidgets('MVP-WARGA-003: User dapat UPDATE data warga existing', (
+      WidgetTester tester,
+    ) async {
+      // Setup
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => DashboardViewModel()),
+            ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
+          ],
+          child: const MaterialApp(home: DataWargaPage()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Action: Find and tap edit icon/button
+      final editButton = find.byIcon(Icons.edit);
+      if (editButton.evaluate().isNotEmpty) {
+        await tester.tap(editButton.first);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        // Verify edit form muncul dengan data pre-filled
+        final formFields = find.byType(TextFormField);
+        expect(formFields.evaluate().length, greaterThan(0));
+      }
+    });
+
+    testWidgets('MVP-WARGA-004: User dapat DELETE warga dengan confirmation', (
+      WidgetTester tester,
+    ) async {
+      // Setup
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => DashboardViewModel()),
+            ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
+          ],
+          child: const MaterialApp(home: DataWargaPage()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Action: Find and tap delete icon/button
+      final deleteButton = find.byIcon(Icons.delete);
+      if (deleteButton.evaluate().isNotEmpty) {
+        await tester.tap(deleteButton.first);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
-        // Action: Tap item warga di list untuk lihat detail
-        final wargaItems = find.byType(ListTile);
-        if (wargaItems.evaluate().isNotEmpty) {
-          await tester.tap(wargaItems.first);
-          await tester.pump();
-          await tester.pump(const Duration(seconds: 1));
-
-          // Verify detail page/dialog muncul
-          // Expected: Nama, NIK, Alamat, Foto, dll tampil
-          // Note: Implementation depends on actual UI
-        }
-      },
-    );
-
-    testWidgets(
-      'MVP-WARGA-003: User dapat UPDATE data warga existing',
-      (WidgetTester tester) async {
-        // Setup
-        await tester.pumpWidget(
-          MultiProvider(
-            providers: [
-              ChangeNotifierProvider(create: (_) => DashboardViewModel()),
-              ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
-            ],
-            child: const MaterialApp(
-              home: DataWargaPage(),
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-
-        // Action: Find and tap edit icon/button
-        final editButton = find.byIcon(Icons.edit);
-        if (editButton.evaluate().isNotEmpty) {
-          await tester.tap(editButton.first);
-          await tester.pump();
-          await tester.pump(const Duration(seconds: 1));
-
-          // Verify edit form muncul dengan data pre-filled
-          final formFields = find.byType(TextFormField);
-          expect(formFields.evaluate().length, greaterThan(0));
-
-        }
-      },
-    );
-
-    testWidgets(
-      'MVP-WARGA-004: User dapat DELETE warga dengan confirmation',
-      (WidgetTester tester) async {
-        // Setup
-        await tester.pumpWidget(
-          MultiProvider(
-            providers: [
-              ChangeNotifierProvider(create: (_) => DashboardViewModel()),
-              ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
-            ],
-            child: const MaterialApp(
-              home: DataWargaPage(),
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-
-        // Action: Find and tap delete icon/button
-        final deleteButton = find.byIcon(Icons.delete);
-        if (deleteButton.evaluate().isNotEmpty) {
-          await tester.tap(deleteButton.first);
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 500));
-
-          // Verify confirmation dialog muncul
-          final confirmDialog = find.byType(AlertDialog);
-          if (confirmDialog.evaluate().isNotEmpty) {
-            // Tap "Hapus" or "Ya" button
-            final confirmButton = find.text('Hapus');
-            if (confirmButton.evaluate().isEmpty) {
-              // Try alternative text
-              final yaButton = find.text('Ya');
-              if (yaButton.evaluate().isNotEmpty) {
-                await tester.tap(yaButton);
-                await tester.pump();
-                await tester.pump(const Duration(seconds: 1));
-
-              }
+        // Verify confirmation dialog muncul
+        final confirmDialog = find.byType(AlertDialog);
+        if (confirmDialog.evaluate().isNotEmpty) {
+          // Tap "Hapus" or "Ya" button
+          final confirmButton = find.text('Hapus');
+          if (confirmButton.evaluate().isEmpty) {
+            // Try alternative text
+            final yaButton = find.text('Ya');
+            if (yaButton.evaluate().isNotEmpty) {
+              await tester.tap(yaButton);
+              await tester.pump();
+              await tester.pump(const Duration(seconds: 1));
             }
           }
         }
-      },
-    );
+      }
+    });
   });
 }
