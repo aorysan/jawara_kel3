@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/models/warga_model.dart'; // Cek nama package kamu!
+import 'package:jawara_kel3/models/warga_model.dart';
 
 void main() {
   group('WargaModel Unit Test -', () {
@@ -100,7 +100,7 @@ void main() {
       final validKK = {
         'nama': 'Testing KK',
         'nik': '1234567890123456',
-        'noKK': '3578011234567890', // 16 digit KK
+        'no_kk': '3578011234567890', // Use snake_case as in model
         'alamat': 'Test',
         'rt': '01',
         'rw': '01',
