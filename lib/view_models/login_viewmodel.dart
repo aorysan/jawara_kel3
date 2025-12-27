@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import '../services/auth_service.dart';
+import '../utils/auth_helper.dart';
 
 class LoginViewModel extends ChangeNotifier {
   final AuthService _authService = AuthService();
@@ -9,6 +10,9 @@ class LoginViewModel extends ChangeNotifier {
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
+
+  String? _userRole;
+  String? get userRole => _userRole;
 
   Future<bool> login(String email, String password) async {
     // Validasi input
@@ -20,10 +24,21 @@ class LoginViewModel extends ChangeNotifier {
 
     _isLoading = true;
     _errorMessage = null;
+    _userRole = null;
     notifyListeners();
 
     try {
+      // 1. Login ke Firebase Auth
       await _authService.signIn(email: email.trim(), password: password.trim());
+
+      // 2. CLEAR cache lama dulu, baru fetch role baru
+      AuthHelper.clearCache();
+      await AuthHelper.initializeUserPermissions();
+      _userRole = AuthHelper.getCachedRole();
+
+      // 3. Log untuk debugging
+      debugPrint('Login berhasil - Role: $_userRole');
+
       _isLoading = false;
       notifyListeners();
       return true;

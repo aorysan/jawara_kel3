@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/models/marketplace_model.dart';
-import 'package:jawara_kel3/utils/formatters.dart';
+import 'package:kampung_ku/models/marketplace_model.dart';
+import 'package:kampung_ku/utils/formatters.dart';
 
 void main() {
   // Setup mock HTTP client to handle network images in tests

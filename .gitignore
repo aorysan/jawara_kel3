@@ -35,6 +35,16 @@ migrate_working_dir/
 
 **/build/
 android/app/build/
+# Flutter platform-specific build/ephemeral artifacts
+ios/Flutter/ephemeral/
+ios/Flutter/flutter_export_environment.sh
+linux/flutter/
+macos/Flutter/ephemeral/
+windows/flutter/
+windows/runner/build/
+
+# Gradle build cache
+**/.gradle/
 
 # Symbolication related
 app.*.symbols
@@ -46,3 +56,4 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/app/build/

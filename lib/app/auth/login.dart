@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../../view_models/login_viewmodel.dart';
-import 'package:jawara_kel3/auth_gate.dart';
+import '../../auth_gate.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -37,7 +37,7 @@ class _LoginPageState extends State<LoginPage> {
       if (viewModel.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(viewModel.errorMessage!),
+            content: Text("Sandi atau email yang Anda masukkan salah"),
             backgroundColor: Colors.red,
           ),
         );
@@ -56,12 +56,20 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.primaryBlue,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
             return SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: AppTheme.spacingLarge),
+              physics: keyboardOpen
+                  ? const ClampingScrollPhysics()
+                  : const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.only(
+                bottom:
+                    AppTheme.spacingLarge +
+                    MediaQuery.of(context).viewInsets.bottom,
+              ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
@@ -78,20 +86,23 @@ class _LoginPageState extends State<LoginPage> {
                           children: [
                             AppTheme.buildCircleAvatar(
                               icon: Icons.home_work,
-                              backgroundColor: AppTheme.primaryBlue,
+                              iconColor: AppTheme.primaryBlue,
+                              backgroundColor: AppTheme.cardWhite,
                               size: AppTheme.iconSizeLarge,
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'RT/RW Manager',
+                              'KampungKu',
                               textAlign: TextAlign.center,
                               style: AppTheme.titleLarge,
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Sistem Manajemen RT/RW Digital',
+                              'Sistem Manajemen Data dan Kegiatan Warga',
                               textAlign: TextAlign.center,
-                              style: AppTheme.subtitle,
+                              style: AppTheme.bodyText.copyWith(
+                                color: AppTheme.cardWhite,
+                              ),
                             ),
                           ],
                         ),
@@ -119,7 +130,7 @@ class _LoginPageState extends State<LoginPage> {
 
                               // Email field (Dihubungkan dengan Controller)
                               _LabeledBox(
-                                label: 'Email / Username',
+                                label: 'Email',
                                 hint: 'Masukkan email',
                                 controller: _emailController, // Pass controller
                                 keyboardType: TextInputType.emailAddress,
@@ -170,47 +181,6 @@ class _LoginPageState extends State<LoginPage> {
                                   );
                                 },
                               ),
-                              const SizedBox(height: 14),
-
-                              // ... (Sisa kode UI Divider dan Biometric sama) ...
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Divider(
-                                      color: AppTheme.accentBlue.withValues(
-                                        alpha: 0.7,
-                                      ),
-                                      thickness: 1.2,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppTheme.spacingMedium),
-                                  Text(
-                                    'atau',
-                                    style: AppTheme.statTitle(
-                                      AppTheme.primaryBlue,
-                                    ).copyWith(fontSize: 16),
-                                  ),
-                                  const SizedBox(width: AppTheme.spacingMedium),
-                                  Expanded(
-                                    child: Divider(
-                                      color: AppTheme.accentBlue.withValues(
-                                        alpha: 0.7,
-                                      ),
-                                      thickness: 1.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-
-                              _BiometricButton(
-                                icon: Icons.fingerprint,
-                                label: 'Masuk dengan Sidik Jari',
-                                onPressed: () {},
-                              ),
-                              const SizedBox(height: AppTheme.spacingSmall),
-
-                              const Spacer(),
                             ],
                           ),
                         ),
@@ -282,38 +252,6 @@ class _LabeledBox extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// Widget Biometric tetap sama
-class _BiometricButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  const _BiometricButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: AppTheme.accentBlue, width: 1.7),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: AppTheme.primaryBlue),
-          const SizedBox(width: AppTheme.spacingMedium),
-          Text(label, style: AppTheme.statTitle(AppTheme.primaryBlue)),
-        ],
-      ),
     );
   }
 }

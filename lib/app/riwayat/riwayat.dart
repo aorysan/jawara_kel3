@@ -21,24 +21,17 @@ class Riwayat extends StatefulWidget {
 }
 
 class _RiwayatState extends State<Riwayat> {
-  bool _canAddAktivitas = false;
+  late bool _canAddAktivitas;
 
   @override
   void initState() {
     super.initState();
-    _checkPermissions();
-  }
-
-  Future<void> _checkPermissions() async {
-    final isAdmin = await AuthHelper.isAdmin();
-    if (mounted) {
-      setState(() {
-        _canAddAktivitas = isAdmin;
-      });
-    }
+    // Langsung ambil dari cache (sudah di-load saat login)
+    _canAddAktivitas = AuthHelper.canManageAktivitasSync();
   }
 
   Future<void> _handleLogout() async {
+    AuthHelper.clearCache();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
@@ -281,7 +274,7 @@ class _RiwayatState extends State<Riwayat> {
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 4,
             onTap: (index) => AppTheme.handlePageNavigation(
               context: context,
               index: index,
@@ -290,8 +283,8 @@ class _RiwayatState extends State<Riwayat> {
               getPage: (i) => i == 1
                   ? const DataWargaPage()
                   : i == 2
-                  ? const Keuangan()
-                  : const Market(),
+                  ? const Market()
+                  : const Keuangan(),
             ),
           ),
         );
