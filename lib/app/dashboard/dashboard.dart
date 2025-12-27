@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
 import '../data_warga/data_warga.dart';
 import '../keuangan/keuangan.dart';
@@ -10,6 +11,7 @@ import '../../auth_gate.dart';
 import '../../view_models/dashboard_viewmodel.dart';
 import '../../utils/formatters.dart';
 import '../../models/dashboard_model.dart';
+// Notification imports removed to restore previous AppBar without badge
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -19,6 +21,18 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<AdminDashboard> {
+  // --- TAMBAHKAN INITSTATE DI SINI ---
+  @override
+  void initState() {
+    super.initState();
+    // Panggil refresh profil setiap kali Dashboard dibuka
+    // Gunakan addPostFrameCallback agar aman
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<DashboardViewModel>().loadUserProfile();
+    });
+  }
+  // -----------------------------------
+
   Future<void> _handleLogout() async {
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
@@ -32,8 +46,15 @@ class _DashboardState extends State<AdminDashboard> {
   Widget build(BuildContext context) {
     return Consumer<DashboardViewModel>(
       builder: (context, viewModel, child) {
+        // Logic ambil nama user dari ViewModel
+        final String welcomeName = viewModel.userName.isNotEmpty
+            ? viewModel.userName
+            : 'User';
+
         return Scaffold(
           backgroundColor: AppTheme.backgroundColor,
+
+          // --- 1. APP BAR (KONSISTEN DENGAN KEUANGAN) ---
           appBar: AppTheme.buildTitleBar(
             title: 'Dashboard',
             onAvatarTap: () {
@@ -44,73 +65,10 @@ class _DashboardState extends State<AdminDashboard> {
             },
           ),
 
-          // APP BAR CUSTOM
-          // appBar: PreferredSize(
-          //   preferredSize: const Size.fromHeight(100),
-          //   child: Container(
-          //     color: AppTheme.primaryBlue,
-          //     child: SafeArea(
-          //       bottom: false,
-          //       child: Row(
-          //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          //         children: [
-          //           Container(
-          //             padding: const EdgeInsets.all(15),
-          //             child: Column(
-          //               crossAxisAlignment: CrossAxisAlignment.start,
-          //               mainAxisSize: MainAxisSize.min,
-          //               children: [
-          //                 Text('Dashboard', style: AppTheme.titleMedium),
-          //               ],
-          //             ),
-          //           ),
-          //           // Avatar dengan Menu Logout
-          //           GestureDetector(
-          //             onTap: () {
-          //               // Tampilkan dialog logout
-          //               showDialog(
-          //                 context: context,
-          //                 builder: (c) => AlertDialog(
-          //                   title: const Text("Logout"),
-          //                   content: const Text("Yakin ingin keluar akun?"),
-          //                   actions: [
-          //                     TextButton(
-          //                       onPressed: () => Navigator.pop(c),
-          //                       child: const Text("Batal"),
-          //                     ),
-          //                     TextButton(
-          //                       onPressed: () {
-          //                         Navigator.pop(c);
-          //                         _handleLogout(viewModel);
-          //                       },
-          //                       child: const Text(
-          //                         "Keluar",
-          //                         style: TextStyle(color: Colors.red),
-          //                       ),
-          //                     ),
-          //                   ],
-          //                 ),
-          //               );
-          //             },
-          //             child: Container(
-          //               padding: const EdgeInsets.all(15),
-          //               child: AppTheme.buildCircleAvatar(
-          //                 icon: Icons.person,
-          //                 size: AppTheme.iconSizeSmall,
-          //               ),
-          //             ),
-          //           ),
-          //         ],
-          //       ),
-          //     ),
-          //   ),
-          // ),
-
-          // BODY DENGAN STREAM BUILDER
+          // --- 2. BODY ---
           body: StreamBuilder<DashboardModel>(
             stream: viewModel.dashboardStats,
             builder: (context, snapshot) {
-              // Gunakan data default jika loading/error
               final DashboardModel data =
                   snapshot.data ?? DashboardModel.empty();
               final bool isLoading =
@@ -124,10 +82,71 @@ class _DashboardState extends State<AdminDashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // LOADING INDICATOR (Kecil di atas jika sedang sync)
                     if (isLoading) const LinearProgressIndicator(minHeight: 2),
 
-                    const SizedBox(height: 10),
+                    // --- WELCOME CARD ---
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 20),
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppTheme.primaryBlue, Color(0xFF4A90E2)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryBlue.withValues(alpha: 0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Selamat Datang,",
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  welcomeName, // Nama User
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Icon Hiasan
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.analytics_outlined,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // -----------------------------
 
                     // ROW 1: STAT CARDS
                     Row(
@@ -173,60 +192,40 @@ class _DashboardState extends State<AdminDashboard> {
                     ),
                     const SizedBox(height: AppTheme.paddingVertical),
 
-                    // CHART PLACEHOLDER (Kita biarkan statis tapi angkanya dinamis)
+                    // CHART KEUANGAN
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(16),
                       decoration: AppTheme.cardDecoration(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Statistik Keuangan',
-                            style: AppTheme.statTitle(
-                              AppTheme.primaryBlue,
-                            ).copyWith(fontSize: 16),
+                            'Statistik Keuangan per Bulan',
+                            style: AppTheme.statTitle(AppTheme.primaryBlue)
+                                .copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
-                          const SizedBox(height: AppTheme.spacingMedium),
-                          Container(
-                            height: 150,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF6F6F8),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            alignment: Alignment.center,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.bar_chart,
-                                  size: 40,
-                                  color: AppTheme.accentBlue,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Realisasi Pemasukan: ${(data.totalPemasukan / (data.totalPemasukan + data.totalTunggakan + 1) * 100).toStringAsFixed(1)}%',
-                                  style: const TextStyle(
-                                    color: AppTheme.textGrey,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const Text(
-                                  "(Grafik Placeholder)",
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            height: 250,
+                            child: _buildFinancialChart(data),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _buildLegendItem('Lunas', Colors.green),
+                              _buildLegendItem('Pending', Colors.orange),
+                            ],
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: AppTheme.paddingVertical),
 
-                    // STATUS PEMBAYARAN (Dinamis)
+                    // STATUS PEMBAYARAN
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: AppTheme.cardDecoration(),
@@ -313,7 +312,7 @@ class _DashboardState extends State<AdminDashboard> {
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 0,
             onTap: (index) => AppTheme.handleDashboardNavigation(
               context: context,
               index: index,
@@ -321,9 +320,9 @@ class _DashboardState extends State<AdminDashboard> {
               getPage: (i) => i == 1
                   ? const DataWargaPage()
                   : i == 2
-                  ? const Keuangan()
-                  : i == 3
                   ? const Market()
+                  : i == 3
+                  ? const Keuangan()
                   : const Riwayat(),
             ),
           ),
@@ -368,6 +367,281 @@ class _DashboardState extends State<AdminDashboard> {
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 8),
         Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+      ],
+    );
+  }
+
+  Widget _buildFinancialChart(DashboardModel data) {
+    // Debug: Print monthlyData
+    debugPrint('Chart monthlyData: ${data.monthlyData}');
+    debugPrint('Total data entries: ${data.monthlyData.length}');
+
+    // Konversi data per bulan ke spots untuk line chart
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    List<FlSpot> lunasSpots = [];
+    List<FlSpot> pendingSpots = [];
+    List<FlSpot> pengeluaranSpots = [];
+    double maxY = 0;
+
+    // Buat spots untuk semua bulan (walaupun data kosong, tetap tampilkan)
+    for (int i = 0; i < months.length; i++) {
+      final monthData = data.monthlyData[months[i]];
+      final lunasValue = (monthData?['lunas'] ?? 0).toDouble();
+      final pendingValue = (monthData?['pending'] ?? 0).toDouble();
+      final pengeluaranValue = (monthData?['pengeluaran'] ?? 0).toDouble();
+
+      lunasSpots.add(FlSpot(i.toDouble(), lunasValue));
+      pendingSpots.add(FlSpot(i.toDouble(), pendingValue));
+      pengeluaranSpots.add(FlSpot(i.toDouble(), pengeluaranValue));
+
+      if (lunasValue > maxY) maxY = lunasValue;
+      if (pendingValue > maxY) maxY = pendingValue;
+      if (pengeluaranValue > maxY) maxY = pengeluaranValue;
+    }
+
+    // Jika tidak ada data sama sekali, set maxY default
+    if (maxY == 0) maxY = 100000;
+
+    debugPrint(
+      'Lunas spots: ${lunasSpots.length}, Pending spots: ${pendingSpots.length}',
+    );
+    debugPrint('MaxY: $maxY');
+
+    // LineChart membutuhkan minimal 2 spots
+    if (lunasSpots.isEmpty) {
+      return const Center(
+        child: Text(
+          'Sedang memuat data...',
+          style: TextStyle(color: AppTheme.textGrey),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: LineChart(
+            LineChartData(
+              minY: 0,
+              maxY: maxY > 0 ? maxY * 1.2 : 100000,
+              lineBarsData: [
+                // Garis Lunas (hijau)
+                LineChartBarData(
+                  spots: lunasSpots,
+                  isCurved: false, // gunakan garis lurus
+                  color: Colors.green,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      return FlDotCirclePainter(
+                        radius: 4,
+                        color: Colors.green,
+                        strokeWidth: 2,
+                        strokeColor: Colors.white,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: Colors.green.withValues(alpha: 0.1),
+                  ),
+                ),
+                // Garis Pending (oranye)
+                LineChartBarData(
+                  spots: pendingSpots,
+                  isCurved: false, // gunakan garis lurus
+                  color: Colors.orange,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      return FlDotCirclePainter(
+                        radius: 4,
+                        color: Colors.orange,
+                        strokeWidth: 2,
+                        strokeColor: Colors.white,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: Colors.orange.withValues(alpha: 0.1),
+                  ),
+                ),
+                // Garis Pengeluaran (merah)
+                LineChartBarData(
+                  spots: pengeluaranSpots,
+                  isCurved: false,
+                  color: Colors.red,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      return FlDotCirclePainter(
+                        radius: 4,
+                        color: Colors.red,
+                        strokeWidth: 2,
+                        strokeColor: Colors.white,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: Colors.red.withValues(alpha: 0.1),
+                  ),
+                ),
+              ],
+              titlesData: FlTitlesData(
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    interval: 1,
+                    getTitlesWidget: (value, meta) {
+                      if (value.toInt() < 0 || value.toInt() >= months.length) {
+                        return const Text('');
+                      }
+                      // Tampilkan singkatan bulan
+                      const shortMonths = [
+                        'Jan',
+                        'Feb',
+                        'Mar',
+                        'Apr',
+                        'Mei',
+                        'Jun',
+                        'Jul',
+                        'Agu',
+                        'Sep',
+                        'Okt',
+                        'Nov',
+                        'Des',
+                      ];
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          shortMonths[value.toInt()],
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 50,
+                    interval: maxY > 0 ? maxY / 4 : 25000,
+                    getTitlesWidget: (value, meta) {
+                      return Text(
+                        Formatters.formatCompactRupiah(value.toInt()),
+                        style: const TextStyle(fontSize: 9),
+                      );
+                    },
+                  ),
+                ),
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+              ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: maxY > 0 ? maxY / 4 : 25000,
+                getDrawingHorizontalLine: (value) {
+                  return FlLine(
+                    color: Colors.grey.withValues(alpha: 0.2),
+                    strokeWidth: 1,
+                  );
+                },
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border(
+                  bottom: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
+                  left: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                enabled: true,
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipItems: (touchedSpots) {
+                    return touchedSpots.map((spot) {
+                      final monthIndex = spot.x.toInt();
+                      final monthName = months[monthIndex];
+                      final isLunas = spot.barIndex == 0;
+                      final isPending = spot.barIndex == 1;
+                      final label = isLunas
+                          ? 'Lunas'
+                          : isPending
+                          ? 'Pending'
+                          : 'Pengeluaran';
+
+                      return LineTooltipItem(
+                        '$monthName\n$label: ${Formatters.formatCompactRupiah(spot.y.toInt())}',
+                        const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      );
+                    }).toList();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Legend
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildLegendItem('Lunas', Colors.green),
+            _buildLegendItem('Pending', Colors.orange),
+            _buildLegendItem('Pengeluaran', Colors.red),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }

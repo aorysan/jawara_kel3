@@ -39,6 +39,7 @@ void main() {
         const invalidHarga = -5000;
         const validHarga = 15000;
         
+
         expect(invalidHarga > 0, false);
         expect(validHarga > 0, true);
       });
@@ -47,6 +48,7 @@ void main() {
         const emptyName = '';
         const validName = 'Nasi Goreng';
         
+
         expect(emptyName.isNotEmpty, false);
         expect(validName.isNotEmpty, true);
       });
@@ -82,6 +84,7 @@ void main() {
       test('API-MARKET-009: Get produk by penjual', () async {
         const penjualId = 'penjual123';
         
+
         await fakeFirestore.collection('marketplace_produk').add({
           'penjual_id': penjualId,
           'nama_produk': 'Produk 1',

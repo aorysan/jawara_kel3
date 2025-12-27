@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/app/dashboard/dashboard.dart';
-import '../../lib/view_models/dashboard_viewmodel.dart';
-import '../../lib/view_models/data_warga_viewmodel.dart';
-import '../../lib/view_models/market_viewmodel.dart';
-import '../../lib/view_models/keuangan_viewmodel.dart';
-import '../../lib/view_models/riwayat_viewmodel.dart';
+import 'package:kampung_ku/app/dashboard/dashboard.dart';
+import 'package:kampung_ku/view_models/dashboard_viewmodel.dart';
+import 'package:kampung_ku/view_models/data_warga_viewmodel.dart';
+import 'package:kampung_ku/view_models/keuangan_viewmodel.dart';
+import 'package:kampung_ku/view_models/market_viewmodel.dart';
+import 'package:kampung_ku/view_models/riwayat_viewmodel.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import './mock.dart';

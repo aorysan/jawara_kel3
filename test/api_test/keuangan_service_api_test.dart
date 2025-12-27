@@ -27,6 +27,7 @@ void main() {
 
         await fakeFirestore.collection('keuangan_iuran').add(testData);
         
+
         final snapshot = await fakeFirestore.collection('keuangan_iuran').get();
         expect(snapshot.docs.length, 1);
         expect(snapshot.docs.first.data()['nama_pembayar'], 'Budi Santoso');
@@ -43,6 +44,7 @@ void main() {
 
         await fakeFirestore.collection('keuangan_iuran').add(testData);
         
+
         final snapshot = await fakeFirestore.collection('keuangan_iuran').get();
         expect(snapshot.docs.first.data()['metode_bayar'], 'transfer');
       });
@@ -51,6 +53,7 @@ void main() {
         const invalidNominal = -50000;
         const validNominal = 50000;
         
+
         expect(invalidNominal > 0, false);
         expect(validNominal > 0, true);
       });
@@ -103,6 +106,7 @@ void main() {
       test('API-KEUANGAN-008: Filter by bulan', () async {
         const bulan = 'Desember 2025';
         
+
         await fakeFirestore.collection('keuangan_iuran').add({
           'bulan': bulan,
           'nominal': 50000,
@@ -247,6 +251,7 @@ void main() {
           'nominal': 50000,
         });
         
+
         await fakeFirestore.collection('keuangan_iuran').add({
           'bulan': bulan,
           'kategori': 'iuran',
@@ -279,6 +284,7 @@ void main() {
           (sum, doc) => sum + (doc.data()['nominal'] as int),
         );
         
+
         final avg = total / snapshot.docs.length;
         expect(avg, 50000);
       });
@@ -289,6 +295,7 @@ void main() {
         const validMetode = ['tunai', 'transfer', 'e-wallet'];
         const testMetode = 'tunai';
         
+
         expect(validMetode.contains(testMetode), true);
       });
 
@@ -296,6 +303,7 @@ void main() {
         const validKategori = ['iuran', 'donasi', 'operasional', 'lainnya'];
         const testKategori = 'iuran';
         
+
         expect(validKategori.contains(testKategori), true);
       });
 
@@ -303,6 +311,7 @@ void main() {
         const validJenis = ['pemasukan', 'pengeluaran'];
         const testJenis = 'pemasukan';
         
+
         expect(validJenis.contains(testJenis), true);
       });
 
@@ -310,12 +319,14 @@ void main() {
         const minNominal = 1000;
         const testNominal = 50000;
         
+
         expect(testNominal >= minNominal, true);
       });
 
       test('API-KEUANGAN-023: Validasi bulan format', () {
         const validBulan = 'Desember 2025';
         
+
         expect(validBulan.isNotEmpty, true);
         expect(validBulan.contains(' '), true);
       });

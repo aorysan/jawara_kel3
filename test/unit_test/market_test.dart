@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/models/marketplace_model.dart';
+import 'package:kampung_ku/models/marketplace_model.dart';
 
 void main() {
   group('MarketplaceModel Unit Tests', () {

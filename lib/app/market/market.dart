@@ -11,6 +11,7 @@ import '../../auth_gate.dart';
 import '../../view_models/market_viewmodel.dart';
 import '../../models/marketplace_model.dart';
 import '../../utils/formatters.dart';
+import '../../utils/auth_helper.dart';
 import 'product_detail.dart';
 
 class Market extends StatefulWidget {
@@ -33,6 +34,7 @@ class _MarketState extends State<Market> {
   }
 
   Future<void> _handleLogout() async {
+    AuthHelper.clearCache();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
@@ -200,15 +202,15 @@ class _MarketState extends State<Market> {
 
           bottomNavigationBar: AppTheme.buildBottomNavigationBar(
             context: context,
-            currentIndex: viewModel.currentIndex,
+            currentIndex: 2,
             onTap: (index) => AppTheme.handlePageNavigation(
               context: context,
               index: index,
-              currentPageIndex: 3,
+              currentPageIndex: 2,
               setIndex: (i) => viewModel.setCurrentIndex(i),
               getPage: (i) => i == 1
                   ? const DataWargaPage()
-                  : i == 2
+                  : i == 3
                   ? const Keuangan()
                   : const Riwayat(),
             ),
@@ -319,7 +321,7 @@ class _MarketState extends State<Market> {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          "• ${product.namaPenjual}",
+                          "â€¢ ${product.namaPenjual}",
                           style: const TextStyle(
                             color: AppTheme.accentBlue,
                             fontSize: 10,

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/app/market/market.dart';
-import '../../lib/view_models/market_viewmodel.dart';
-import '../../lib/view_models/dashboard_viewmodel.dart';
+import 'package:kampung_ku/app/market/market.dart';
+import 'package:kampung_ku/view_models/market_viewmodel.dart';
+import 'package:kampung_ku/view_models/dashboard_viewmodel.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import './mock.dart';
-import '../../lib/app/market/jual_produk.dart';
+import 'package:kampung_ku/app/market/jual_produk.dart';
 
 /// E2E Test: Complete CRUD Operations untuk Marketplace (MVP Feature #2)
 /// Test scenarios: Create product, Read detail, Update, Delete

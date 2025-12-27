@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/app/data_warga/data_warga.dart';
-import '../../lib/view_models/data_warga_viewmodel.dart';
-import '../../lib/view_models/dashboard_viewmodel.dart';
+import 'package:kampung_ku/app/data_warga/data_warga.dart';
+import 'package:kampung_ku/view_models/data_warga_viewmodel.dart';
+import 'package:kampung_ku/view_models/dashboard_viewmodel.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import './mock.dart';
@@ -28,9 +28,7 @@ void main() {
               ChangeNotifierProvider(create: (_) => DashboardViewModel()),
               ChangeNotifierProvider(create: (_) => DataWargaViewModel()),
             ],
-            child: const MaterialApp(
-              home: DataWargaPage(),
-            ),
+            child: const MaterialApp(home: DataWargaPage()),
           ),
         );
         await tester.pump();
@@ -48,9 +46,9 @@ void main() {
           final formFields = find.byType(TextFormField);
           expect(formFields.evaluate().length, greaterThan(0));
 
-          // TODO: Implement actual form submission
+          // Implement actual form submission
           // 1. Fill nama field
-          // 2. Fill NIK field  
+          // 2. Fill NIK field
           // 3. Fill alamat field
           // 4. Tap submit button
           // 5. Verify warga baru muncul di list

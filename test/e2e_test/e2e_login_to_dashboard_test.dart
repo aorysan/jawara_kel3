@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../../lib/app/auth/login.dart';
-import '../../lib/view_models/login_viewmodel.dart';
+import 'package:kampung_ku/app/auth/login.dart';
+import 'package:kampung_ku/view_models/login_viewmodel.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import './mock.dart';
 
-/// E2E Test: Complete user journey - Login sampai Dashboard
-/// Test ini mensimulasikan user flow lengkap dari login hingga melihat dashboard
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupFirebaseAuthMocks();

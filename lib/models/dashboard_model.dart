@@ -5,6 +5,8 @@ class DashboardModel {
   final int totalProduk;
   final int wargaAktif; // Jumlah warga yang lunas
   final int wargaNunggak; // Jumlah warga yang pending
+  final Map<String, Map<String, int>>
+  monthlyData; // Data per bulan: {bulan: {lunas: x, pending: y}}
 
   DashboardModel({
     required this.totalWarga,
@@ -13,6 +15,7 @@ class DashboardModel {
     required this.totalProduk,
     required this.wargaAktif,
     required this.wargaNunggak,
+    required this.monthlyData,
   });
 
   // Default data (Nol semua) saat loading
@@ -24,6 +27,7 @@ class DashboardModel {
       totalProduk: 0,
       wargaAktif: 0,
       wargaNunggak: 0,
+      monthlyData: {},
     );
   }
 }

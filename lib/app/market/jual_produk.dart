@@ -160,8 +160,8 @@ class _JualProdukPageState extends State<JualProdukPage> {
                       const SizedBox(height: 6),
                       Text(
                         isBersih
-                            ? '✓ Foto dapat digunakan untuk upload produk'
-                            : '✗ Foto tidak dapat digunakan. Silakan upload foto sayuran yang bersih.',
+                            ? 'âœ“ Foto dapat digunakan untuk upload produk'
+                            : 'âœ— Foto tidak dapat digunakan. Silakan upload foto sayuran yang bersih.',
                         style: TextStyle(
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
@@ -321,6 +321,15 @@ class _JualProdukPageState extends State<JualProdukPage> {
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
         elevation: 0,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppTheme.primaryBlue, AppTheme.accentBlue],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -452,7 +461,7 @@ class _JualProdukPageState extends State<JualProdukPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              "Sayuran Bersih ✓",
+                              "Sayuran Bersih âœ“",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green,
