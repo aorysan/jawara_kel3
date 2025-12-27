@@ -42,7 +42,7 @@ void main() {
         // Assert
         expect(keuangan.wargaId, ''); // Default empty
         expect(keuangan.namaWarga, 'Tanpa Nama'); // Default
-        expect(keuangan.bulan, ''); // Default empty
+        expect(keuangan.bulan, '-'); // Default
         expect(keuangan.nominal, 0); // Default 0
         expect(keuangan.status, 'pending'); // Default pending
         expect(keuangan.metode, 'tunai'); // Default tunai

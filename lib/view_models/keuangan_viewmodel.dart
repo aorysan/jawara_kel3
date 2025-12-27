@@ -7,9 +7,9 @@ import '../services/warga_service.dart';
 import '../models/keuangan_model.dart';
 
 class KeuanganViewModel extends ChangeNotifier {
-  final KeuanganService _keuanganService = KeuanganService();
-  final WargaService _wargaService = WargaService();
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final IKeuanganService _keuanganService;
+  final IWargaService _wargaService;
+  final FirebaseAuth _auth;
   StreamSubscription<User?>? _authSub;
 
   bool _showTransaksi = true;
@@ -30,7 +30,14 @@ class KeuanganViewModel extends ChangeNotifier {
   bool get canManageKeuangan =>
       ['rt', 'rw', 'bendahara', 'admin'].contains(_userRole);
 
-  KeuanganViewModel() {
+  KeuanganViewModel({
+    IKeuanganService? keuanganService,
+    IWargaService? wargaService,
+    FirebaseAuth? auth,
+    bool fetchRoleOnInit = true,
+  }) : _keuanganService = keuanganService ?? KeuanganService(),
+       _wargaService = wargaService ?? WargaService(),
+       _auth = auth ?? FirebaseAuth.instance {
     try {
       _authSub = _auth.authStateChanges().listen((user) {
         if (user == null) {
@@ -43,7 +50,10 @@ class KeuanganViewModel extends ChangeNotifier {
     } catch (_) {
       _authSub = null;
     }
-    fetchUserRole();
+
+    if (fetchRoleOnInit) {
+      fetchUserRole();
+    }
   }
 
   // --- REFRESH ROLE (PUBLIC) ---
