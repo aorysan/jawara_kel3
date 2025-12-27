@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// API Testing untuk Warga Service  
+/// API Testing untuk Warga Service
 /// Test CRUD operations dengan Firebase Firestore (Direct Firestore Testing)
 void main() {
   group('Warga Service API Tests - CRUD Operations', () {
@@ -13,31 +12,34 @@ void main() {
     });
 
     group('CREATE - Tambah Warga', () {
-      test('API-WARGA-001: Tambah warga dengan data lengkap dan valid', () async {
-        const testData = {
-          'nama': 'Budi Santoso',
-          'nik': '3573010101900001',
-          'noKK': 'KK0001',
-          'email': 'budi@test.com',
-          'alamat': 'Jl. Merdeka No. 10',
-          'rt': '01',
-          'rw': '05',
-          'jenis_kelamin': 'Laki-laki',
-          'status': 'aktif',
-          'foto_ktp_url': 'https://example.com/photo.jpg',
-        };
+      test(
+        'API-WARGA-001: Tambah warga dengan data lengkap dan valid',
+        () async {
+          const testData = {
+            'nama': 'Budi Santoso',
+            'nik': '3573010101900001',
+            'noKK': 'KK0001',
+            'email': 'budi@test.com',
+            'alamat': 'Jl. Merdeka No. 10',
+            'rt': '01',
+            'rw': '05',
+            'jenis_kelamin': 'Laki-laki',
+            'status': 'aktif',
+            'foto_ktp_url': 'https://example.com/photo.jpg',
+          };
 
-        await fakeFirestore.collection('warga_data').add(testData);
-        
-        final snapshot = await fakeFirestore.collection('warga_data').get();
-        expect(snapshot.docs.length, 1);
-        expect(snapshot.docs.first.data()['nama'], 'Budi Santoso');
-      });
+          await fakeFirestore.collection('warga_data').add(testData);
+
+          final snapshot = await fakeFirestore.collection('warga_data').get();
+          expect(snapshot.docs.length, 1);
+          expect(snapshot.docs.first.data()['nama'], 'Budi Santoso');
+        },
+      );
 
       test('API-WARGA-002: Validasi NIK tidak boleh kosong', () async {
         const invalidNik = '';
         const validNik = '3573010101900001';
-        
+
         expect(invalidNik.isEmpty, true);
         expect(validNik.length == 16, true);
       });
@@ -45,7 +47,7 @@ void main() {
       test('API-WARGA-003: Validasi email harus format valid', () async {
         const invalidEmail = 'invalid-email';
         const validEmail = 'test@example.com';
-        
+
         expect(invalidEmail.contains('@'), false);
         expect(validEmail.contains('@'), true);
       });
@@ -59,7 +61,7 @@ void main() {
         };
 
         await fakeFirestore.collection('warga_data').add(testData);
-        
+
         final snapshot = await fakeFirestore.collection('warga_data').get();
         expect(snapshot.docs.first.data()['rt'], '02');
       });
@@ -72,7 +74,10 @@ void main() {
           'nik': '1234567890123456',
         });
 
-        final doc = await fakeFirestore.collection('warga_data').doc(docRef.id).get();
+        final doc = await fakeFirestore
+            .collection('warga_data')
+            .doc(docRef.id)
+            .get();
         expect(doc.exists, true);
         expect(doc.data()?['nama'], 'Test User');
       });
@@ -86,8 +91,14 @@ void main() {
       });
 
       test('API-WARGA-007: Filter warga by RT', () async {
-        await fakeFirestore.collection('warga_data').add({'nama': 'User 1', 'rt': '01'});
-        await fakeFirestore.collection('warga_data').add({'nama': 'User 2', 'rt': '02'});
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'User 1',
+          'rt': '01',
+        });
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'User 2',
+          'rt': '02',
+        });
 
         final snapshot = await fakeFirestore
             .collection('warga_data')
@@ -110,8 +121,11 @@ void main() {
           'nama': 'New Name',
           'email': 'new@test.com',
         });
-        
-        final updated = await fakeFirestore.collection('warga_data').doc(docRef.id).get();
+
+        final updated = await fakeFirestore
+            .collection('warga_data')
+            .doc(docRef.id)
+            .get();
         expect(updated.data()?['nama'], 'New Name');
       });
 
@@ -124,8 +138,11 @@ void main() {
         await fakeFirestore.collection('warga_data').doc(docRef.id).update({
           'alamat': 'New Address',
         });
-        
-        final updated = await fakeFirestore.collection('warga_data').doc(docRef.id).get();
+
+        final updated = await fakeFirestore
+            .collection('warga_data')
+            .doc(docRef.id)
+            .get();
         expect(updated.data()?['alamat'], 'New Address');
       });
 
@@ -138,8 +155,11 @@ void main() {
         await fakeFirestore.collection('warga_data').doc(docRef.id).update({
           'status': 'nonaktif',
         });
-        
-        final updated = await fakeFirestore.collection('warga_data').doc(docRef.id).get();
+
+        final updated = await fakeFirestore
+            .collection('warga_data')
+            .doc(docRef.id)
+            .get();
         expect(updated.data()?['status'], 'nonaktif');
       });
     });
@@ -151,23 +171,36 @@ void main() {
         });
 
         await fakeFirestore.collection('warga_data').doc(docRef.id).delete();
-        
-        final deleted = await fakeFirestore.collection('warga_data').doc(docRef.id).get();
+
+        final deleted = await fakeFirestore
+            .collection('warga_data')
+            .doc(docRef.id)
+            .get();
         expect(deleted.exists, false);
       });
 
       test('API-WARGA-012: Hapus dokumen yang tidak ada', () async {
-        await fakeFirestore.collection('warga_data').doc('non_existent').delete();
-        
-        final doc = await fakeFirestore.collection('warga_data').doc('non_existent').get();
+        await fakeFirestore
+            .collection('warga_data')
+            .doc('non_existent')
+            .delete();
+
+        final doc = await fakeFirestore
+            .collection('warga_data')
+            .doc('non_existent')
+            .get();
         expect(doc.exists, false);
       });
     });
 
     group('SEARCH & FILTER', () {
       test('API-WARGA-013: Search warga by nama', () async {
-        await fakeFirestore.collection('warga_data').add({'nama': 'Budi Santoso'});
-        await fakeFirestore.collection('warga_data').add({'nama': 'Siti Aminah'});
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'Budi Santoso',
+        });
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'Siti Aminah',
+        });
 
         final allDocs = await fakeFirestore.collection('warga_data').get();
         final filtered = allDocs.docs.where((doc) {
@@ -179,8 +212,14 @@ void main() {
       });
 
       test('API-WARGA-014: Filter by RW', () async {
-        await fakeFirestore.collection('warga_data').add({'nama': 'User 1', 'rw': '05'});
-        await fakeFirestore.collection('warga_data').add({'nama': 'User 2', 'rw': '06'});
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'User 1',
+          'rw': '05',
+        });
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'User 2',
+          'rw': '06',
+        });
 
         final snapshot = await fakeFirestore
             .collection('warga_data')
@@ -191,8 +230,14 @@ void main() {
       });
 
       test('API-WARGA-015: Filter by status aktif', () async {
-        await fakeFirestore.collection('warga_data').add({'nama': 'Active', 'status': 'aktif'});
-        await fakeFirestore.collection('warga_data').add({'nama': 'Inactive', 'status': 'nonaktif'});
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'Active',
+          'status': 'aktif',
+        });
+        await fakeFirestore.collection('warga_data').add({
+          'nama': 'Inactive',
+          'status': 'nonaktif',
+        });
 
         final snapshot = await fakeFirestore
             .collection('warga_data')
@@ -208,7 +253,7 @@ void main() {
       test('API-WARGA-016: Validasi format NIK 16 digit', () {
         const validNik = '3573010101900001';
         const invalidNik = '123456';
-        
+
         expect(validNik.length == 16, true);
         expect(invalidNik.length == 16, false);
       });
@@ -216,7 +261,7 @@ void main() {
       test('API-WARGA-017: Validasi nama tidak boleh kosong', () {
         const emptyName = '';
         const validName = 'Budi';
-        
+
         expect(emptyName.isNotEmpty, false);
         expect(validName.isNotEmpty, true);
       });
@@ -224,7 +269,7 @@ void main() {
       test('API-WARGA-018: Validasi RT format', () {
         const validRt = '01';
         const invalidRt = '1';
-        
+
         expect(validRt.length == 2, true);
         expect(invalidRt.length == 2, false);
       });
@@ -261,7 +306,10 @@ void main() {
       });
 
       test('API-WARGA-022: Handle document not found', () async {
-        final doc = await fakeFirestore.collection('warga_data').doc('non_existent').get();
+        final doc = await fakeFirestore
+            .collection('warga_data')
+            .doc('non_existent')
+            .get();
         expect(doc.exists, false);
       });
     });

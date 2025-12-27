@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// API Testing untuk Keuangan Service
 /// Test CRUD operations untuk transaksi keuangan (Direct Firestore Testing)
@@ -26,7 +25,6 @@ void main() {
         };
 
         await fakeFirestore.collection('keuangan_iuran').add(testData);
-        
 
         final snapshot = await fakeFirestore.collection('keuangan_iuran').get();
         expect(snapshot.docs.length, 1);
@@ -43,7 +41,6 @@ void main() {
         };
 
         await fakeFirestore.collection('keuangan_iuran').add(testData);
-        
 
         final snapshot = await fakeFirestore.collection('keuangan_iuran').get();
         expect(snapshot.docs.first.data()['metode_bayar'], 'transfer');
@@ -52,7 +49,6 @@ void main() {
       test('API-KEUANGAN-003: Validasi nominal harus positif', () async {
         const invalidNominal = -50000;
         const validNominal = 50000;
-        
 
         expect(invalidNominal > 0, false);
         expect(validNominal > 0, true);
@@ -66,22 +62,35 @@ void main() {
           'nominal': 50000,
         });
 
-        final doc = await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).get();
+        final doc = await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc(docRef.id)
+            .get();
         expect(doc.exists, true);
         expect(doc.data()?['nama_pembayar'], 'Test User');
       });
 
       test('API-KEUANGAN-005: Get all transaksi', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 50000});
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 30000});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 50000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 30000,
+        });
 
         final snapshot = await fakeFirestore.collection('keuangan_iuran').get();
         expect(snapshot.docs.length, 2);
       });
 
       test('API-KEUANGAN-006: Filter by kategori', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'kategori': 'iuran', 'nominal': 50000});
-        await fakeFirestore.collection('keuangan_iuran').add({'kategori': 'donasi', 'nominal': 100000});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'kategori': 'iuran',
+          'nominal': 50000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'kategori': 'donasi',
+          'nominal': 100000,
+        });
 
         final snapshot = await fakeFirestore
             .collection('keuangan_iuran')
@@ -92,8 +101,12 @@ void main() {
       });
 
       test('API-KEUANGAN-007: Filter by jenis pemasukan', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pemasukan'});
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pengeluaran'});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'jenis': 'pemasukan',
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'jenis': 'pengeluaran',
+        });
 
         final snapshot = await fakeFirestore
             .collection('keuangan_iuran')
@@ -105,7 +118,6 @@ void main() {
 
       test('API-KEUANGAN-008: Filter by bulan', () async {
         const bulan = 'Desember 2025';
-        
 
         await fakeFirestore.collection('keuangan_iuran').add({
           'bulan': bulan,
@@ -131,8 +143,11 @@ void main() {
         await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).update({
           'status': 'lunas',
         });
-        
-        final updated = await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).get();
+
+        final updated = await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc(docRef.id)
+            .get();
         expect(updated.data()?['status'], 'lunas');
       });
 
@@ -144,8 +159,11 @@ void main() {
         await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).update({
           'metode_bayar': 'transfer',
         });
-        
-        final updated = await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).get();
+
+        final updated = await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc(docRef.id)
+            .get();
         expect(updated.data()?['metode_bayar'], 'transfer');
       });
 
@@ -157,8 +175,11 @@ void main() {
         await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).update({
           'nominal': 75000,
         });
-        
-        final updated = await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).get();
+
+        final updated = await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc(docRef.id)
+            .get();
         expect(updated.data()?['nominal'], 75000);
       });
     });
@@ -169,24 +190,42 @@ void main() {
           'nama_pembayar': 'To Delete',
         });
 
-        await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).delete();
-        
-        final deleted = await fakeFirestore.collection('keuangan_iuran').doc(docRef.id).get();
+        await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc(docRef.id)
+            .delete();
+
+        final deleted = await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc(docRef.id)
+            .get();
         expect(deleted.exists, false);
       });
 
       test('API-KEUANGAN-013: Hapus dokumen yang tidak ada', () async {
-        await fakeFirestore.collection('keuangan_iuran').doc('non_existent').delete();
-        
-        final doc = await fakeFirestore.collection('keuangan_iuran').doc('non_existent').get();
+        await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc('non_existent')
+            .delete();
+
+        final doc = await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc('non_existent')
+            .get();
         expect(doc.exists, false);
       });
     });
 
     group('STATISTICS - Laporan Keuangan', () {
       test('API-KEUANGAN-014: Hitung total pemasukan', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pemasukan', 'nominal': 50000});
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pemasukan', 'nominal': 30000});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'jenis': 'pemasukan',
+          'nominal': 50000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'jenis': 'pemasukan',
+          'nominal': 30000,
+        });
 
         final snapshot = await fakeFirestore
             .collection('keuangan_iuran')
@@ -202,8 +241,14 @@ void main() {
       });
 
       test('API-KEUANGAN-015: Hitung total pengeluaran', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pengeluaran', 'nominal': 20000});
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pengeluaran', 'nominal': 15000});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'jenis': 'pengeluaran',
+          'nominal': 20000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'jenis': 'pengeluaran',
+          'nominal': 15000,
+        });
 
         final snapshot = await fakeFirestore
             .collection('keuangan_iuran')
@@ -218,39 +263,49 @@ void main() {
         expect(total, 35000);
       });
 
-      test('API-KEUANGAN-016: Hitung saldo (pemasukan - pengeluaran)', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pemasukan', 'nominal': 100000});
-        await fakeFirestore.collection('keuangan_iuran').add({'jenis': 'pengeluaran', 'nominal': 30000});
+      test(
+        'API-KEUANGAN-016: Hitung saldo (pemasukan - pengeluaran)',
+        () async {
+          await fakeFirestore.collection('keuangan_iuran').add({
+            'jenis': 'pemasukan',
+            'nominal': 100000,
+          });
+          await fakeFirestore.collection('keuangan_iuran').add({
+            'jenis': 'pengeluaran',
+            'nominal': 30000,
+          });
 
-        final allDocs = await fakeFirestore.collection('keuangan_iuran').get();
-        
-        var pemasukan = 0;
-        var pengeluaran = 0;
-        
-        for (final doc in allDocs.docs) {
-          final jenis = doc.data()['jenis'];
-          final nominal = doc.data()['nominal'] as int;
-          
-          if (jenis == 'pemasukan') {
-            pemasukan += nominal;
-          } else {
-            pengeluaran += nominal;
+          final allDocs = await fakeFirestore
+              .collection('keuangan_iuran')
+              .get();
+
+          var pemasukan = 0;
+          var pengeluaran = 0;
+
+          for (final doc in allDocs.docs) {
+            final jenis = doc.data()['jenis'];
+            final nominal = doc.data()['nominal'] as int;
+
+            if (jenis == 'pemasukan') {
+              pemasukan += nominal;
+            } else {
+              pengeluaran += nominal;
+            }
           }
-        }
-        
-        final saldo = pemasukan - pengeluaran;
-        expect(saldo, 70000);
-      });
+
+          final saldo = pemasukan - pengeluaran;
+          expect(saldo, 70000);
+        },
+      );
 
       test('API-KEUANGAN-017: Hitung total iuran per bulan', () async {
         const bulan = 'Desember 2025';
-        
+
         await fakeFirestore.collection('keuangan_iuran').add({
           'bulan': bulan,
           'kategori': 'iuran',
           'nominal': 50000,
         });
-        
 
         await fakeFirestore.collection('keuangan_iuran').add({
           'bulan': bulan,
@@ -273,9 +328,15 @@ void main() {
       });
 
       test('API-KEUANGAN-018: Hitung rata-rata transaksi', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 30000});
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 50000});
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 70000});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 30000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 50000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 70000,
+        });
 
         final snapshot = await fakeFirestore.collection('keuangan_iuran').get();
 
@@ -283,7 +344,6 @@ void main() {
           0,
           (sum, doc) => sum + (doc.data()['nominal'] as int),
         );
-        
 
         final avg = total / snapshot.docs.length;
         expect(avg, 50000);
@@ -294,7 +354,6 @@ void main() {
       test('API-KEUANGAN-019: Validasi metode bayar valid', () {
         const validMetode = ['tunai', 'transfer', 'e-wallet'];
         const testMetode = 'tunai';
-        
 
         expect(validMetode.contains(testMetode), true);
       });
@@ -302,7 +361,6 @@ void main() {
       test('API-KEUANGAN-020: Validasi kategori valid', () {
         const validKategori = ['iuran', 'donasi', 'operasional', 'lainnya'];
         const testKategori = 'iuran';
-        
 
         expect(validKategori.contains(testKategori), true);
       });
@@ -310,7 +368,6 @@ void main() {
       test('API-KEUANGAN-021: Validasi jenis valid', () {
         const validJenis = ['pemasukan', 'pengeluaran'];
         const testJenis = 'pemasukan';
-        
 
         expect(validJenis.contains(testJenis), true);
       });
@@ -318,14 +375,12 @@ void main() {
       test('API-KEUANGAN-022: Validasi nominal minimal', () {
         const minNominal = 1000;
         const testNominal = 50000;
-        
 
         expect(testNominal >= minNominal, true);
       });
 
       test('API-KEUANGAN-023: Validasi bulan format', () {
         const validBulan = 'Desember 2025';
-        
 
         expect(validBulan.isNotEmpty, true);
         expect(validBulan.contains(' '), true);
@@ -334,8 +389,12 @@ void main() {
 
     group('SEARCH & FILTER', () {
       test('API-KEUANGAN-024: Search by nama pembayar', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'nama_pembayar': 'Budi Santoso'});
-        await fakeFirestore.collection('keuangan_iuran').add({'nama_pembayar': 'Siti Aminah'});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nama_pembayar': 'Budi Santoso',
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nama_pembayar': 'Siti Aminah',
+        });
 
         final allDocs = await fakeFirestore.collection('keuangan_iuran').get();
         final filtered = allDocs.docs.where((doc) {
@@ -347,9 +406,15 @@ void main() {
       });
 
       test('API-KEUANGAN-025: Filter by range nominal', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 25000});
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 50000});
-        await fakeFirestore.collection('keuangan_iuran').add({'nominal': 100000});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 25000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 50000,
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'nominal': 100000,
+        });
 
         final snapshot = await fakeFirestore
             .collection('keuangan_iuran')
@@ -361,8 +426,12 @@ void main() {
       });
 
       test('API-KEUANGAN-026: Filter by status lunas', () async {
-        await fakeFirestore.collection('keuangan_iuran').add({'status': 'lunas'});
-        await fakeFirestore.collection('keuangan_iuran').add({'status': 'pending'});
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'status': 'lunas',
+        });
+        await fakeFirestore.collection('keuangan_iuran').add({
+          'status': 'pending',
+        });
 
         final snapshot = await fakeFirestore
             .collection('keuangan_iuran')
@@ -380,7 +449,10 @@ void main() {
       });
 
       test('API-KEUANGAN-028: Handle document not found', () async {
-        final doc = await fakeFirestore.collection('keuangan_iuran').doc('non_existent').get();
+        final doc = await fakeFirestore
+            .collection('keuangan_iuran')
+            .doc('non_existent')
+            .get();
         expect(doc.exists, false);
       });
 

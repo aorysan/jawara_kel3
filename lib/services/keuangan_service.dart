@@ -1,11 +1,48 @@
 ﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/keuangan_model.dart';
 
-class KeuanganService {
+/// Interface layanan keuangan agar bisa di-mock pada pengujian.
+abstract class IKeuanganService {
+  Future<void> bayarIuran({
+    required String wargaId,
+    required String namaWarga,
+    required String bulan,
+    required int nominal,
+    required String metode,
+  });
+
+  Future<void> catatTransaksi({
+    required String judul,
+    required String jenis,
+    required int nominal,
+    required String kategori,
+  });
+
+  Stream<List<KeuanganModel>> getTransaksiList();
+
+  Future<void> konfirmasiPembayaran(String docId);
+
+  Future<void> updateKeuangan({
+    required String id,
+    required String judul,
+    required String jenis,
+    required String kategori,
+    required int nominal,
+    required String bulan,
+    required String metode,
+    required String status,
+    required DateTime tanggalBayar,
+    String? wargaId,
+    String? namaWarga,
+  });
+}
+
+class KeuanganService implements IKeuanganService {
   final CollectionReference _keuanganRef = FirebaseFirestore.instance
       .collection('keuangan_iuran');
 
   // 1. CREATE: Input Pembayaran Iuran (Spesifik Warga)
+  @override
   Future<void> bayarIuran({
     required String wargaId,
     required String namaWarga,
@@ -33,6 +70,7 @@ class KeuanganService {
 
   // 2. CREATE: Catat Transaksi Umum (Bisa Pengeluaran/Pemasukan Manual)
   // Ini method yang dipanggil oleh KeuanganViewModel tadi
+  @override
   Future<void> catatTransaksi({
     required String judul,
     required String jenis, // 'pemasukan' atau 'pengeluaran'
@@ -58,6 +96,7 @@ class KeuanganService {
   }
 
   // 3. READ: Ambil semua history transaksi
+  @override
   Stream<List<KeuanganModel>> getTransaksiList() {
     return _keuanganRef
         .orderBy('tanggal_bayar', descending: true)
@@ -73,11 +112,13 @@ class KeuanganService {
   }
 
   // 4. UPDATE: Konfirmasi Pembayaran
+  @override
   Future<void> konfirmasiPembayaran(String docId) async {
     await _keuanganRef.doc(docId).update({'status': 'lunas'});
   }
 
   // 5. UPDATE: Edit Transaksi Keuangan
+  @override
   Future<void> updateKeuangan({
     required String id,
     required String judul,

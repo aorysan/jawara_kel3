@@ -52,9 +52,7 @@ void main() {
 
       test('Should generate avatar URL when foto_url is missing', () {
         // Arrange
-        final dataWithoutPhoto = {
-          'nama_produk': 'Test Product',
-        };
+        final dataWithoutPhoto = {'nama_produk': 'Test Product'};
 
         // Act
         final result = MarketplaceModel.fromMap(dataWithoutPhoto, 'test_id');
@@ -68,12 +66,10 @@ void main() {
     group('Data Structure Validation', () {
       test('Should validate all kategori types', () {
         final categories = ['Makanan', 'Minuman', 'Jasa', 'Kebutuhan', 'Umum'];
-        
+
         for (var category in categories) {
-          final data = {
-            'kategori': category,
-          };
-          
+          final data = {'kategori': category};
+
           final result = MarketplaceModel.fromMap(data, 'test_$category');
           expect(result.kategori, category);
         }
@@ -81,12 +77,10 @@ void main() {
 
       test('Should handle various price ranges', () {
         final prices = [0, 5000, 10000, 50000, 100000, 500000, 1000000];
-        
+
         for (var price in prices) {
-          final data = {
-            'harga': price,
-          };
-          
+          final data = {'harga': price};
+
           final result = MarketplaceModel.fromMap(data, 'test_price');
           expect(result.harga, price);
         }
@@ -94,12 +88,10 @@ void main() {
 
       test('Should handle rating range 0.0 to 5.0', () {
         final ratings = [0.0, 1.5, 2.5, 3.0, 4.0, 4.5, 5.0];
-        
+
         for (var rating in ratings) {
-          final data = {
-            'rating': rating,
-          };
-          
+          final data = {'rating': rating};
+
           final result = MarketplaceModel.fromMap(data, 'test_rating');
           expect(result.rating, rating);
         }
@@ -202,10 +194,7 @@ void main() {
 
     group('Business Logic Validation', () {
       test('Should handle product with zero price', () {
-        final data = {
-          'nama_produk': 'Free Item',
-          'harga': 0,
-        };
+        final data = {'nama_produk': 'Free Item', 'harga': 0};
 
         final result = MarketplaceModel.fromMap(data, 'free_item');
         expect(result.harga, 0);
@@ -222,20 +211,14 @@ void main() {
       });
 
       test('Should handle product with no rating (new product)', () {
-        final data = {
-          'nama_produk': 'New Product',
-          'rating': 0.0,
-        };
+        final data = {'nama_produk': 'New Product', 'rating': 0.0};
 
         final result = MarketplaceModel.fromMap(data, 'new_product');
         expect(result.rating, 0.0);
       });
 
       test('Should handle product with perfect rating', () {
-        final data = {
-          'nama_produk': 'Perfect Product',
-          'rating': 5.0,
-        };
+        final data = {'nama_produk': 'Perfect Product', 'rating': 5.0};
 
         final result = MarketplaceModel.fromMap(data, 'perfect');
         expect(result.rating, 5.0);
@@ -274,7 +257,8 @@ void main() {
 
       test('Should handle long product names', () {
         final data = {
-          'nama_produk': 'Nasi Goreng Spesial Kampung dengan Telur dan Ayam Suwir Plus Kerupuk',
+          'nama_produk':
+              'Nasi Goreng Spesial Kampung dengan Telur dan Ayam Suwir Plus Kerupuk',
         };
 
         final result = MarketplaceModel.fromMap(data, 'long_name');
@@ -282,18 +266,14 @@ void main() {
       });
 
       test('Should handle long descriptions', () {
-        final data = {
-          'deskripsi': 'Lorem ipsum dolor sit amet ' * 10,
-        };
+        final data = {'deskripsi': 'Lorem ipsum dolor sit amet ' * 10};
 
         final result = MarketplaceModel.fromMap(data, 'long_desc');
         expect(result.deskripsi.length, greaterThan(100));
       });
 
       test('Should handle special characters in name', () {
-        final data = {
-          'nama_produk': 'Nasi Goreng & Ayam @Special #Best!',
-        };
+        final data = {'nama_produk': 'Nasi Goreng & Ayam @Special #Best!'};
 
         final result = MarketplaceModel.fromMap(data, 'special_chars');
         expect(result.namaProduk, contains('&'));
@@ -304,10 +284,7 @@ void main() {
 
     group('Seller Information Tests', () {
       test('Should track penjualId correctly', () {
-        final data = {
-          'penjual_id': 'warga_123',
-          'nama_penjual': 'Bu Siti',
-        };
+        final data = {'penjual_id': 'warga_123', 'nama_penjual': 'Bu Siti'};
 
         final result = MarketplaceModel.fromMap(data, 'test_id');
         expect(result.penjualId, 'warga_123');
@@ -315,9 +292,7 @@ void main() {
       });
 
       test('Should use default seller name when missing', () {
-        final data = {
-          'penjual_id': 'warga_456',
-        };
+        final data = {'penjual_id': 'warga_456'};
 
         final result = MarketplaceModel.fromMap(data, 'test_id');
         expect(result.namaPenjual, 'Warga');
@@ -342,7 +317,7 @@ void main() {
       test('Should generate default avatar when no foto_url', () {
         final data = {'nama_produk': 'Test'};
         final result = MarketplaceModel.fromMap(data, 'test_id');
-        
+
         expect(result.fotoUrl, isNotEmpty);
         expect(result.fotoUrl, contains('ui-avatars.com'));
       });

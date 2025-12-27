@@ -1,20 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:jawara_kel3/models/marketplace_model.dart';
-import 'package:jawara_kel3/services/marketplace_service.dart';
-import 'package:jawara_kel3/view_models/market_viewmodel.dart';
+import 'package:kampung_ku/models/marketplace_model.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Market Integration Tests - Service + ViewModel', () {
-    late FakeFirebaseFirestore fakeFirestore;
-
-    setUp(() {
-      fakeFirestore = FakeFirebaseFirestore();
-    });
-
     group('Product Data Flow Integration', () {
       test('Should handle complete product data structure', () {
         // Arrange
@@ -144,8 +135,10 @@ void main() {
         // Assert
         expect(filtered.length, 2);
         expect(filtered.every((p) => p.kategori == 'Makanan'), true);
-        expect(filtered.map((p) => p.namaProduk).toList(),
-            ['Nasi Goreng', 'Soto Ayam']);
+        expect(filtered.map((p) => p.namaProduk).toList(), [
+          'Nasi Goreng',
+          'Soto Ayam',
+        ]);
       });
 
       test('Should filter by Minuman category', () {
@@ -213,8 +206,11 @@ void main() {
         // Act
         final searchQuery = 'nasi';
         final filtered = mockProducts
-            .where((p) =>
-                p.namaProduk.toLowerCase().contains(searchQuery.toLowerCase()))
+            .where(
+              (p) => p.namaProduk.toLowerCase().contains(
+                searchQuery.toLowerCase(),
+              ),
+            )
             .toList();
 
         // Assert
@@ -226,8 +222,11 @@ void main() {
         // Act
         final searchQuery = 'budi';
         final filtered = mockProducts
-            .where((p) =>
-                p.namaPenjual.toLowerCase().contains(searchQuery.toLowerCase()))
+            .where(
+              (p) => p.namaPenjual.toLowerCase().contains(
+                searchQuery.toLowerCase(),
+              ),
+            )
             .toList();
 
         // Assert
@@ -238,8 +237,9 @@ void main() {
       test('Should be case-insensitive', () {
         // Act
         final filtered = mockProducts
-            .where((p) =>
-                p.namaProduk.toLowerCase().contains('TEH'.toLowerCase()))
+            .where(
+              (p) => p.namaProduk.toLowerCase().contains('TEH'.toLowerCase()),
+            )
             .toList();
 
         // Assert
@@ -296,9 +296,13 @@ void main() {
 
         // Act
         final filtered = mockProducts
-            .where((p) =>
-                p.kategori == category &&
-                p.namaProduk.toLowerCase().contains(searchQuery.toLowerCase()))
+            .where(
+              (p) =>
+                  p.kategori == category &&
+                  p.namaProduk.toLowerCase().contains(
+                    searchQuery.toLowerCase(),
+                  ),
+            )
             .toList();
 
         // Assert
@@ -312,16 +316,8 @@ void main() {
       test('Should handle various price ranges', () {
         // Arrange
         final products = [
-          {
-            'nama_produk': 'Cheap Item',
-            'harga': 5000,
-            'kategori': 'Makanan',
-          },
-          {
-            'nama_produk': 'Medium Item',
-            'harga': 25000,
-            'kategori': 'Makanan',
-          },
+          {'nama_produk': 'Cheap Item', 'harga': 5000, 'kategori': 'Makanan'},
+          {'nama_produk': 'Medium Item', 'harga': 25000, 'kategori': 'Makanan'},
           {
             'nama_produk': 'Expensive Item',
             'harga': 100000,
@@ -418,10 +414,12 @@ void main() {
             .map((e) => MarketplaceModel.fromMap(e.value, 'p_${e.key}'))
             .toList();
 
-        final seller1Products =
-            productList.where((p) => p.penjualId == 'seller_1').toList();
-        final seller2Products =
-            productList.where((p) => p.penjualId == 'seller_2').toList();
+        final seller1Products = productList
+            .where((p) => p.penjualId == 'seller_1')
+            .toList();
+        final seller2Products = productList
+            .where((p) => p.penjualId == 'seller_2')
+            .toList();
 
         // Assert
         expect(seller1Products.length, 2);

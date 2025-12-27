@@ -1,10 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jawara_kel3/view_models/data_warga_viewmodel.dart';
-import 'package:jawara_kel3/models/warga_model.dart';
+import 'package:kampung_ku/view_models/data_warga_viewmodel.dart';
+import 'package:kampung_ku/models/warga_model.dart';
+import 'package:kampung_ku/services/warga_service.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
 void main() {
   group('DataWargaViewModel Unit Tests', () {
     late DataWargaViewModel viewModel;
+
+    DataWargaViewModel createViewModel({
+      List<WargaModel> wargaList = const [],
+      MockFirebaseAuth? auth,
+    }) {
+      return DataWargaViewModel(
+        wargaService: _FakeWargaService(wargaList),
+        auth: auth ?? MockFirebaseAuth(signedIn: false),
+        fetchRoleOnInit: false,
+      );
+    }
 
     setUp(() {
       // ViewModel will be initialized in each test
@@ -13,7 +26,7 @@ void main() {
     group('State Management Tests', () {
       test('Initial currentIndex should be 1 (Data Warga tab)', () {
         // Act
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert
         expect(viewModel.currentIndex, 1);
@@ -21,7 +34,7 @@ void main() {
 
       test('Initial selectedFilter should be "Semua"', () {
         // Act
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert
         expect(viewModel.selectedFilter, 'Semua');
@@ -29,7 +42,7 @@ void main() {
 
       test('Initial expandedWargaId should be null', () {
         // Act
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert
         expect(viewModel.expandedWargaId, null);
@@ -37,7 +50,7 @@ void main() {
 
       test('Initial userRole should be "warga"', () {
         // Act
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert
         expect(viewModel.userRole, 'warga');
@@ -45,7 +58,7 @@ void main() {
 
       test('setCurrentIndex should update index and notify listeners', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         int listenerCallCount = 0;
         viewModel.addListener(() => listenerCallCount++);
 
@@ -59,7 +72,7 @@ void main() {
 
       test('setCurrentIndex multiple times should notify each time', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         int listenerCallCount = 0;
         viewModel.addListener(() => listenerCallCount++);
 
@@ -75,7 +88,7 @@ void main() {
 
       test('setSelectedFilter should update filter and notify listeners', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         int listenerCallCount = 0;
         viewModel.addListener(() => listenerCallCount++);
 
@@ -89,7 +102,7 @@ void main() {
 
       test('setSelectedFilter with different values', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Act & Assert
         viewModel.setSelectedFilter('RW 02');
@@ -101,7 +114,7 @@ void main() {
 
       test('toggleExpandedWarga should expand when null', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         int listenerCallCount = 0;
         viewModel.addListener(() => listenerCallCount++);
 
@@ -115,7 +128,7 @@ void main() {
 
       test('toggleExpandedWarga should collapse when same ID', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         viewModel.toggleExpandedWarga('warga_123');
 
         // Act
@@ -127,7 +140,7 @@ void main() {
 
       test('toggleExpandedWarga should switch to new ID', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         viewModel.toggleExpandedWarga('warga_123');
 
         // Act
@@ -141,7 +154,7 @@ void main() {
     group('Permission Tests', () {
       test('canManageWarga should be false for warga role', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         // Default role is 'warga'
 
         // Assert
@@ -151,31 +164,31 @@ void main() {
       test('canManageWarga should be true for sekretaris role', () {
         // Note: This test shows the expected behavior
         // In real implementation, you'd need to mock Firebase
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert - Initially false since we can't mock Firebase in unit test
         expect(viewModel.canManageWarga, false);
-        
+
         // This test validates the logic exists
         expect(['sekretaris', 'admin'].contains('sekretaris'), true);
       });
 
       test('canManageWarga should be true for admin role', () {
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert - Validates the logic
         expect(['sekretaris', 'admin'].contains('admin'), true);
       });
 
       test('canManageWarga should be false for rt role', () {
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert - Validates the logic
         expect(['sekretaris', 'admin'].contains('rt'), false);
       });
 
       test('canManageWarga should be false for bendahara role', () {
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
 
         // Assert - Validates the logic
         expect(['sekretaris', 'admin'].contains('bendahara'), false);
@@ -185,7 +198,7 @@ void main() {
     group('Utility Methods Tests', () {
       test('getUniqueRT should return unique RT values sorted', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         final wargaList = [
           WargaModel(
             id: '1',
@@ -197,6 +210,7 @@ void main() {
             rt: '03',
             rw: '01',
             fotoUrl: 'url1',
+            uidAkun: '',
           ),
           WargaModel(
             id: '2',
@@ -208,6 +222,7 @@ void main() {
             rt: '01',
             rw: '01',
             fotoUrl: 'url2',
+            uidAkun: '',
           ),
           WargaModel(
             id: '3',
@@ -219,6 +234,7 @@ void main() {
             rt: '03',
             rw: '02',
             fotoUrl: 'url3',
+            uidAkun: '',
           ),
           WargaModel(
             id: '4',
@@ -230,6 +246,7 @@ void main() {
             rt: '02',
             rw: '01',
             fotoUrl: 'url4',
+            uidAkun: '',
           ),
         ];
 
@@ -243,7 +260,7 @@ void main() {
 
       test('getUniqueRT should handle empty list', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         final emptyList = <WargaModel>[];
 
         // Act
@@ -256,7 +273,7 @@ void main() {
 
       test('getUniqueRT should skip empty RT values', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         final wargaList = [
           WargaModel(
             id: '1',
@@ -268,6 +285,7 @@ void main() {
             rt: '01',
             rw: '01',
             fotoUrl: 'url1',
+            uidAkun: '',
           ),
           WargaModel(
             id: '2',
@@ -279,6 +297,7 @@ void main() {
             rt: '', // Empty RT
             rw: '01',
             fotoUrl: 'url2',
+            uidAkun: '',
           ),
         ];
 
@@ -292,7 +311,7 @@ void main() {
 
       test('getUniqueRW should return unique RW values sorted', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         final wargaList = [
           WargaModel(
             id: '1',
@@ -304,6 +323,7 @@ void main() {
             rt: '01',
             rw: '05',
             fotoUrl: 'url1',
+            uidAkun: '',
           ),
           WargaModel(
             id: '2',
@@ -315,6 +335,7 @@ void main() {
             rt: '01',
             rw: '02',
             fotoUrl: 'url2',
+            uidAkun: '',
           ),
           WargaModel(
             id: '3',
@@ -326,6 +347,7 @@ void main() {
             rt: '02',
             rw: '05',
             fotoUrl: 'url3',
+            uidAkun: '',
           ),
         ];
 
@@ -339,7 +361,7 @@ void main() {
 
       test('getUniqueRW should handle empty list', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         final emptyList = <WargaModel>[];
 
         // Act
@@ -354,7 +376,7 @@ void main() {
       late List<WargaModel> mockWargaList;
 
       setUp(() {
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         mockWargaList = [
           WargaModel(
             id: '1',
@@ -366,6 +388,7 @@ void main() {
             rt: '01',
             rw: '05',
             fotoUrl: 'url1',
+            uidAkun: '',
           ),
           WargaModel(
             id: '2',
@@ -377,6 +400,7 @@ void main() {
             rt: '02',
             rw: '05',
             fotoUrl: 'url2',
+            uidAkun: '',
           ),
           WargaModel(
             id: '3',
@@ -388,6 +412,7 @@ void main() {
             rt: '01',
             rw: '03',
             fotoUrl: 'url3',
+            uidAkun: '',
           ),
         ];
       });
@@ -429,41 +454,50 @@ void main() {
         expect(filtered[1].rw, '05');
       });
 
-      test('filterWargaList with search query by name should filter correctly', () {
-        // Arrange
-        viewModel.setSelectedFilter('Semua');
+      test(
+        'filterWargaList with search query by name should filter correctly',
+        () {
+          // Arrange
+          viewModel.setSelectedFilter('Semua');
 
-        // Act
-        final filtered = viewModel.filterWargaList(mockWargaList, 'Budi');
+          // Act
+          final filtered = viewModel.filterWargaList(mockWargaList, 'Budi');
 
-        // Assert
-        expect(filtered.length, 1);
-        expect(filtered[0].nama, 'Budi Santoso');
-      });
+          // Assert
+          expect(filtered.length, 1);
+          expect(filtered[0].nama, 'Budi Santoso');
+        },
+      );
 
-      test('filterWargaList with search query by name should be case-insensitive', () {
-        // Arrange
-        viewModel.setSelectedFilter('Semua');
+      test(
+        'filterWargaList with search query by name should be case-insensitive',
+        () {
+          // Arrange
+          viewModel.setSelectedFilter('Semua');
 
-        // Act
-        final filtered = viewModel.filterWargaList(mockWargaList, 'budi');
+          // Act
+          final filtered = viewModel.filterWargaList(mockWargaList, 'budi');
 
-        // Assert
-        expect(filtered.length, 1);
-        expect(filtered[0].nama, 'Budi Santoso');
-      });
+          // Assert
+          expect(filtered.length, 1);
+          expect(filtered[0].nama, 'Budi Santoso');
+        },
+      );
 
-      test('filterWargaList with search query by NIK should filter correctly', () {
-        // Arrange
-        viewModel.setSelectedFilter('Semua');
+      test(
+        'filterWargaList with search query by NIK should filter correctly',
+        () {
+          // Arrange
+          viewModel.setSelectedFilter('Semua');
 
-        // Act
-        final filtered = viewModel.filterWargaList(mockWargaList, '2222');
+          // Act
+          final filtered = viewModel.filterWargaList(mockWargaList, '2222');
 
-        // Assert
-        expect(filtered.length, 1);
-        expect(filtered[0].nama, 'Siti Aminah');
-      });
+          // Assert
+          expect(filtered.length, 1);
+          expect(filtered[0].nama, 'Siti Aminah');
+        },
+      );
 
       test('filterWargaList with partial name search should work', () {
         // Arrange
@@ -477,25 +511,31 @@ void main() {
         expect(filtered[0].nama, 'Siti Aminah');
       });
 
-      test('filterWargaList with RT filter and search query should combine filters', () {
-        // Arrange
-        viewModel.setSelectedFilter('RT 01');
+      test(
+        'filterWargaList with RT filter and search query should combine filters',
+        () {
+          // Arrange
+          viewModel.setSelectedFilter('RT 01');
 
-        // Act
-        final filtered = viewModel.filterWargaList(mockWargaList, 'Budi');
+          // Act
+          final filtered = viewModel.filterWargaList(mockWargaList, 'Budi');
 
-        // Assert
-        expect(filtered.length, 1);
-        expect(filtered[0].nama, 'Budi Santoso');
-        expect(filtered[0].rt, '01');
-      });
+          // Assert
+          expect(filtered.length, 1);
+          expect(filtered[0].nama, 'Budi Santoso');
+          expect(filtered[0].rt, '01');
+        },
+      );
 
       test('filterWargaList with non-matching search should return empty', () {
         // Arrange
         viewModel.setSelectedFilter('Semua');
 
         // Act
-        final filtered = viewModel.filterWargaList(mockWargaList, 'NonExistent');
+        final filtered = viewModel.filterWargaList(
+          mockWargaList,
+          'NonExistent',
+        );
 
         // Assert
         expect(filtered.length, 0);
@@ -514,24 +554,27 @@ void main() {
     });
 
     group('Listener Notification Tests', () {
-      test('Multiple operations should trigger correct number of notifications', () {
-        // Arrange
-        viewModel = DataWargaViewModel();
-        int listenerCallCount = 0;
-        viewModel.addListener(() => listenerCallCount++);
+      test(
+        'Multiple operations should trigger correct number of notifications',
+        () {
+          // Arrange
+          viewModel = createViewModel();
+          int listenerCallCount = 0;
+          viewModel.addListener(() => listenerCallCount++);
 
-        // Act
-        viewModel.setCurrentIndex(0);
-        viewModel.setSelectedFilter('RT 01');
-        viewModel.toggleExpandedWarga('warga_123');
+          // Act
+          viewModel.setCurrentIndex(0);
+          viewModel.setSelectedFilter('RT 01');
+          viewModel.toggleExpandedWarga('warga_123');
 
-        // Assert
-        expect(listenerCallCount, 3);
-      });
+          // Assert
+          expect(listenerCallCount, 3);
+        },
+      );
 
       test('Setting same value should still notify listeners', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         viewModel.setCurrentIndex(2);
         int listenerCallCount = 0;
         viewModel.addListener(() => listenerCallCount++);
@@ -545,56 +588,62 @@ void main() {
     });
 
     group('Edge Cases Tests', () {
-      test('getUniqueRT with duplicate RT values should return unique only', () {
-        // Arrange
-        viewModel = DataWargaViewModel();
-        final wargaList = [
-          WargaModel(
-            id: '1',
-            nama: 'W1',
-            nik: '111',
-            noKK: '111',
-            email: 'w1@test.com',
-            alamat: 'A1',
-            rt: '01',
-            rw: '01',
-            fotoUrl: 'url1',
-          ),
-          WargaModel(
-            id: '2',
-            nama: 'W2',
-            nik: '222',
-            noKK: '222',
-            email: 'w2@test.com',
-            alamat: 'A2',
-            rt: '01',
-            rw: '01',
-            fotoUrl: 'url2',
-          ),
-          WargaModel(
-            id: '3',
-            nama: 'W3',
-            nik: '333',
-            noKK: '333',
-            email: 'w3@test.com',
-            alamat: 'A3',
-            rt: '01',
-            rw: '01',
-            fotoUrl: 'url3',
-          ),
-        ];
+      test(
+        'getUniqueRT with duplicate RT values should return unique only',
+        () {
+          // Arrange
+          viewModel = createViewModel();
+          final wargaList = [
+            WargaModel(
+              id: '1',
+              nama: 'W1',
+              nik: '111',
+              noKK: '111',
+              email: 'w1@test.com',
+              alamat: 'A1',
+              rt: '01',
+              rw: '01',
+              fotoUrl: 'url1',
+              uidAkun: '',
+            ),
+            WargaModel(
+              id: '2',
+              nama: 'W2',
+              nik: '222',
+              noKK: '222',
+              email: 'w2@test.com',
+              alamat: 'A2',
+              rt: '01',
+              rw: '01',
+              fotoUrl: 'url2',
+              uidAkun: '',
+            ),
+            WargaModel(
+              id: '3',
+              nama: 'W3',
+              nik: '333',
+              noKK: '333',
+              email: 'w3@test.com',
+              alamat: 'A3',
+              rt: '01',
+              rw: '01',
+              fotoUrl: 'url3',
+              uidAkun: '',
+            ),
+          ];
 
-        // Act
-        final uniqueRT = viewModel.getUniqueRT(wargaList);
+          // Act
+          final uniqueRT = viewModel.getUniqueRT(wargaList);
 
-        // Assert
-        expect(uniqueRT.length, 1);
-        expect(uniqueRT[0], '01');
-      });
+          // Assert
+          expect(uniqueRT.length, 1);
+          expect(uniqueRT[0], '01');
+        },
+      );
 
       test('filterWargaList with empty warga list should return empty', () {
         // Arrange
-        viewModel = DataWargaViewModel();
+        viewModel = createViewModel();
         final emptyList = <WargaModel>[];
 
         // Act
@@ -605,4 +654,47 @@ void main() {
       });
     });
   });
+}
+
+class _FakeWargaService implements IWargaService {
+  final List<WargaModel> _wargaList;
+
+  _FakeWargaService(this._wargaList);
+
+  @override
+  Stream<List<WargaModel>> getWargaList() => Stream.value(_wargaList);
+
+  @override
+  Future<void> tambahWarga({
+    required String nama,
+    required String nik,
+    required String noKK,
+    required String email,
+    required String alamat,
+    required String rt,
+    required String rw,
+    required String jenisKelamin,
+    String? fotoUrl,
+  }) async {}
+
+  @override
+  Future<void> updateWarga({
+    required String id,
+    required String nama,
+    required String nik,
+    required String alamat,
+    required String rt,
+    required String rw,
+    required String jenisKelamin,
+    required String uidAkun,
+    required String newRole,
+    required String fotoUrl,
+  }) async {}
+
+  @override
+  Future<void> mutasiKeluar({
+    required String id,
+    required String alasan,
+    required DateTime tanggalKeluar,
+  }) async {}
 }
