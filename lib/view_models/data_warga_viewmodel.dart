@@ -19,7 +19,7 @@ class DataWargaViewModel extends ChangeNotifier {
 
   String _userRole = 'warga';
   String get userRole => _userRole;
-  
+
   // Hanya Sekretaris dan Admin yang bisa manage warga (tambah, edit, mutasi)
   // RT, RW, Bendahara hanya bisa melihat
   bool get canManageWarga => ['sekretaris', 'admin'].contains(_userRole);
@@ -31,10 +31,16 @@ class DataWargaViewModel extends ChangeNotifier {
   Future<void> _fetchUserRole() async {
     final uid = _auth.currentUser?.uid;
     if (uid != null) {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
       if (doc.exists) {
         _userRole = doc.data()?['role'] ?? 'warga';
-        print('DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga');
+        // ignore: avoid_print
+        print(
+          'DEBUG DataWargaViewModel - User Role: $_userRole, canManageWarga: $canManageWarga',
+        );
         notifyListeners();
       }
     }
@@ -135,27 +141,44 @@ class DataWargaViewModel extends ChangeNotifier {
 
   List<String> getUniqueRT(List<WargaModel> wargaList) {
     final rtSet = <String>{};
-    for (var warga in wargaList) { if (warga.rt.isNotEmpty) rtSet.add(warga.rt); }
+    for (var warga in wargaList) {
+      if (warga.rt.isNotEmpty) rtSet.add(warga.rt);
+    }
     return rtSet.toList()..sort();
   }
 
   List<String> getUniqueRW(List<WargaModel> wargaList) {
     final rwSet = <String>{};
-    for (var warga in wargaList) { if (warga.rw.isNotEmpty) rwSet.add(warga.rw); }
+    for (var warga in wargaList) {
+      if (warga.rw.isNotEmpty) rwSet.add(warga.rw);
+    }
     return rwSet.toList()..sort();
   }
 
-  List<WargaModel> filterWargaList(List<WargaModel> wargaList, String searchQuery) {
+  List<WargaModel> filterWargaList(
+    List<WargaModel> wargaList,
+    String searchQuery,
+  ) {
     List<WargaModel> filtered = wargaList;
     if (_selectedFilter != 'Semua') {
       filtered = filtered.where((w) {
-        if (_selectedFilter.startsWith('RT ')) return w.rt == _selectedFilter.replaceFirst('RT ', '');
-        if (_selectedFilter.startsWith('RW ')) return w.rw == _selectedFilter.replaceFirst('RW ', '');
+        if (_selectedFilter.startsWith('RT ')) {
+          return w.rt == _selectedFilter.replaceFirst('RT ', '');
+        }
+        if (_selectedFilter.startsWith('RW ')) {
+          return w.rw == _selectedFilter.replaceFirst('RW ', '');
+        }
         return true;
       }).toList();
     }
     if (searchQuery.isNotEmpty) {
-      filtered = filtered.where((w) => w.nama.toLowerCase().contains(searchQuery.toLowerCase()) || w.nik.contains(searchQuery)).toList();
+      filtered = filtered
+          .where(
+            (w) =>
+                w.nama.toLowerCase().contains(searchQuery.toLowerCase()) ||
+                w.nik.contains(searchQuery),
+          )
+          .toList();
     }
     return filtered;
   }

@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+**/build/
+android/app/build/
+
 # Symbolication related
 app.*.symbols
 
