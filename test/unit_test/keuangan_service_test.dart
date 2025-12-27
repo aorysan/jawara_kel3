@@ -5,7 +5,6 @@ import 'package:kampung_ku/models/keuangan_model.dart';
 
 void main() {
   group('KeuanganService Unit Tests', () {
-
     group('Model Conversion Tests', () {
       test('Should convert Firestore data to KeuanganModel correctly', () {
         // Arrange
